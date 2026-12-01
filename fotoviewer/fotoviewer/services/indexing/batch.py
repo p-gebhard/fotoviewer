@@ -29,7 +29,7 @@ def _load_manifest(path: str, model_key: str) -> dict[str, list[int]] | None:
     try:
         with open(path) as f:
             data = json.load(f)
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return None
     if data.get("version") != MANIFEST_VERSION or data.get("model") != model_key:
         return None

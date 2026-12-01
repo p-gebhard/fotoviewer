@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Foto Viewer"
 authors = [{ name = "Philipp Gebhard" }]
 license = { text = "GPL-v3" }
-requires-python = ">=3.10"
+requires-python = ">=3.14"
 dependencies = [
     "torch",
     "transformers",
@@ -50,7 +50,7 @@ pythonpath = ["."]
 
 [tool.ruff]
 line-length = 120
-target-version = "py310"
+target-version = "py314"
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]

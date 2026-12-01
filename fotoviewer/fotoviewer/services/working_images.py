@@ -53,7 +53,7 @@ class WorkingImages:
         meta_path = self._dir / f"{working_id}.json"
         try:
             meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+        except OSError, ValueError:
             raise ImageNotFoundError(working_id) from None
         if meta.get("source") != source_path or not image_path.is_file():
             raise ImageNotFoundError(working_id)

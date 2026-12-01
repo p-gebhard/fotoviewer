@@ -9,6 +9,7 @@ from fotoviewer.core.config import Settings
 from fotoviewer.core.i18n import SUPPORTED_LANGUAGES, Translator, load_messages
 
 TEMPLATES_DIR = Path(__file__).resolve().parents[2] / "fotoviewer" / "templates"
+STATIC_DIR = Path(__file__).resolve().parents[2] / "fotoviewer" / "static"
 
 
 def test_all_languages_define_the_same_keys():
@@ -27,12 +28,19 @@ def test_all_languages_use_the_same_placeholders():
 def test_every_key_used_in_templates_exists():
     known = set(load_messages("en"))
     used = set()
-    for template in TEMPLATES_DIR.glob("*.html"):
+    for template in [*TEMPLATES_DIR.glob("*.html"), *STATIC_DIR.glob("*.js")]:
         used |= set(re.findall(r"""\bt\(\s*["']([\w.]+)["']""", template.read_text()))
     # JS builds phase keys dynamically ("js.phase." + status.phase)
     used = {key for key in used if not key.endswith(".")}
     assert used, "no translation keys found in templates"
     assert used <= known, used - known
+
+
+def test_keys_used_in_javascript_are_exported_to_the_client():
+    # Only "js."-prefixed keys reach the browser (Translator.js_messages).
+    for script in STATIC_DIR.glob("*.js"):
+        used = set(re.findall(r"""\bt\(\s*["']([\w.]+)["']""", script.read_text()))
+        assert all(key.startswith("js.") for key in used), (script.name, used)
 
 
 def test_translates_and_fills_placeholders():

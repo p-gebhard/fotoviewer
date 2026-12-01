@@ -10,11 +10,10 @@ from fotoviewer.services.restoration import (
     OutputTooLargeError,
     RestorationTool,
     Restorer,
-    _guided_transfer,
-    _run_tiled,
-    download_weights,
     run_restoration_job,
 )
+from fotoviewer.services.restoration.inference import guided_transfer, run_tiled
+from fotoviewer.services.restoration.tools import download_weights
 from fotoviewer.services.working_images import WorkingImages
 
 
@@ -30,14 +29,14 @@ def _tensor(image):
 
 def test_tiled_identity_model_reproduces_input_exactly():
     x = _tensor(_image(301, 157))
-    out = _run_tiled(LoadedModel(fn=lambda t: t), x, "cpu", tile=64, overlap=8)
+    out = run_tiled(LoadedModel(fn=lambda t: t), x, "cpu", tile=64, overlap=8)
     assert torch.equal(out, x)
 
 
 def test_tiled_upscaling_assembles_full_output():
     x = _tensor(_image(130, 70))
     model = LoadedModel(fn=lambda t: torch.nn.functional.interpolate(t, scale_factor=2, mode="nearest"), scale=2)
-    out = _run_tiled(model, x, "cpu", tile=48, overlap=8)
+    out = run_tiled(model, x, "cpu", tile=48, overlap=8)
     assert torch.equal(out, torch.nn.functional.interpolate(x, scale_factor=2, mode="nearest"))
 
 
@@ -49,20 +48,20 @@ def test_tiled_pads_to_model_size_requirements():
         return t
 
     x = _tensor(_image(50, 30))
-    out = _run_tiled(LoadedModel(fn=fn, multiple_of=8, minimum=40), x, "cpu", tile=64, overlap=0)
+    out = run_tiled(LoadedModel(fn=fn, multiple_of=8, minimum=40), x, "cpu", tile=64, overlap=0)
     assert torch.equal(out, x)
     assert all(h % 8 == 0 and w % 8 == 0 and h >= 40 and w >= 40 for h, w in seen)
 
 
 def test_tuple_outputs_are_unwrapped():
     x = _tensor(_image(40, 40))
-    out = _run_tiled(LoadedModel(fn=lambda t: (t, "qf")), x, "cpu", tile=64)
+    out = run_tiled(LoadedModel(fn=lambda t: (t, "qf")), x, "cpu", tile=64)
     assert torch.equal(out, x)
 
 
 def test_progress_reports_every_tile():
     calls = []
-    _run_tiled(
+    run_tiled(
         LoadedModel(fn=lambda t: t), _tensor(_image(100, 100)), "cpu", tile=50, on_progress=lambda *a: calls.append(a)
     )
     assert calls == [("processing", i, 4) for i in range(1, 5)]
@@ -72,7 +71,7 @@ def test_guided_transfer_carries_global_correction_to_full_resolution():
     full = _tensor(_image(400, 300))
     low_in = torch.nn.functional.interpolate(full, size=(75, 100), mode="area")
     low_out = (low_in * 0.5 + 0.2).clamp(0, 1)  # a "model" that compresses contrast and brightens
-    result = _guided_transfer(low_in, low_out, full)
+    result = guided_transfer(low_in, low_out, full)
     assert result.shape == full.shape
     assert torch.allclose(result, (full * 0.5 + 0.2).clamp(0, 1), atol=0.03)
 

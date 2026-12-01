@@ -32,6 +32,13 @@ from fotoviewer.services.restoration import Restorer
 from fotoviewer.services.working_images import WORKING_DIRNAME, WorkingImages
 
 BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / "static"
+
+
+def static_url(name: str) -> str:
+    """URL of a static file with its modification time as version, so browsers fetch a
+    changed CSS/JS file right away instead of using a cached copy."""
+    return f"/static/{name}?v={int((STATIC_DIR / name).stat().st_mtime)}"
 
 
 @asynccontextmanager
@@ -79,9 +86,10 @@ def create_app(settings: Settings | None = None, lifespan=lifespan) -> FastAPI:
         t=app.state.translator,
         language=settings.language,
         js_messages=app.state.translator.js_messages(),
+        static_url=static_url,
     )
 
-    app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     app.mount("/images", StaticFiles(directory=settings.images_path), name="images")
 
     app.include_router(pages.router)

@@ -204,3 +204,29 @@ def test_faces_reports_when_none_found(client, tmp_path):
 def test_strength_out_of_range_rejected(client, photo):
     response = client.post("/api/images/restore", json={"path": photo, "tool": "faces", "strength": 2})
     assert response.status_code == 422
+
+
+def test_detail_page_loads_versioned_scripts_with_page_config(client, tmp_path):
+    import json
+    import re
+
+    Image.new("RGB", (40, 30)).save(tmp_path / 'a "b".jpg')
+    html = client.get("/image", params={"path": 'a "b".jpg'}).text
+
+    config = json.loads(re.search(r"const DETAIL_PAGE = (.*?);\n", html, re.S).group(1))
+    assert config == {"path": 'a "b".jpg', "width": 40, "height": 30, "maxOutputMegapixels": 100}
+
+    scripts = re.findall(r'<script src="(/static/[^"]+)"', html)
+    assert [s.split("?")[0] for s in scripts] == ["/static/image_detail.js", "/static/photo_editor.js"]
+    for src in scripts:
+        assert re.search(r"\?v=\d+$", src)
+        response = client.get(src)
+        assert response.status_code == 200
+        assert "javascript" in response.headers["content-type"]
+
+
+def test_only_adjustment_sliders_are_marked_as_adjustments(client, photo):
+    html = client.get("/image", params={"path": photo}).text
+    # Face strength and brush size must not be treated as photo adjustments by the editor.
+    assert html.count('class="adjustment"') == 9
+    assert 'id="face_strength"' in html and 'id="brush_size"' in html

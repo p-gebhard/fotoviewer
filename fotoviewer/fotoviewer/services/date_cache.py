@@ -26,7 +26,7 @@ class DateCache:
                     data = json.load(f)
                 if isinstance(data, dict):
                     self._entries = data
-            except (OSError, ValueError):
+            except OSError, ValueError:
                 pass
 
     def get(self, images_path: str, relative_path: str) -> str | None:
