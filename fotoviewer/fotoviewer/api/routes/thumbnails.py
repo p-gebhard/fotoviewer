@@ -17,6 +17,6 @@ def thumbnail(path: str, settings: Settings = Depends(get_settings)) -> FileResp
         with not_found_as_http_404("Image not found"):
             thumb_path = get_thumbnail(settings.images_path, str(Path(settings.index_dir) / THUMBNAIL_DIRNAME), path)
     except OSError:
-        raise HTTPException(status_code=415, detail="Image could not be read")
+        raise HTTPException(status_code=415, detail="Image could not be read") from None
     # no-cache = the browser revalidates via ETag, so a modified photo never shows a stale thumbnail.
     return FileResponse(thumb_path, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})

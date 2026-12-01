@@ -1,6 +1,6 @@
 import json
 import os
-from typing import Callable
+from collections.abc import Callable
 
 import numpy as np
 from PIL import Image
@@ -95,7 +95,7 @@ def run_batch_indexing(
 
         previous = Index()
         previous.load(collection, index_file)
-        for label, feature in zip(previous.files(collection), previous.features(collection)):
+        for label, feature in zip(previous.files(collection), previous.features(collection), strict=True):
             if str(label) in unchanged:
                 labels.append(str(label))
                 features.append(feature.reshape(1, -1))

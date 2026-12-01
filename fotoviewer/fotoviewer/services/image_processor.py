@@ -1,11 +1,11 @@
 from typing import Any
+
 import numpy as np
-from transformers import SiglipModel, SiglipProcessor
 from torch.nn.functional import normalize
+from transformers import SiglipModel, SiglipProcessor
 
 
 class ImageProcessor:
-
     def __init__(self, model_name: str = "google/siglip2-base-patch16-224") -> None:
         self.model_name = model_name
         self._model = SiglipModel.from_pretrained(model_name)

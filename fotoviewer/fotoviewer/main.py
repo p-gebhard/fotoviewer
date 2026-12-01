@@ -23,13 +23,13 @@ from fotoviewer.core.config import Settings
 from fotoviewer.core.i18n import Translator
 from fotoviewer.services.date_cache import DATE_CACHE_FILENAME, DateCache
 from fotoviewer.services.enhance import PhotoEnhancer
-from fotoviewer.services.restoration import Restorer
-from fotoviewer.services.working_images import WORKING_DIRNAME, WorkingImages
 from fotoviewer.services.identity import INDIVIDUALS_COLLECTION
 from fotoviewer.services.image_processor import ImageProcessor
 from fotoviewer.services.indexing.detection_indexer import DETECTIONS_COLLECTION
 from fotoviewer.services.indexing.index import Index
 from fotoviewer.services.object_detector.object_detector import ObjectDetector
+from fotoviewer.services.restoration import Restorer
+from fotoviewer.services.working_images import WORKING_DIRNAME, WorkingImages
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -47,7 +47,9 @@ async def lifespan(app: FastAPI):
     app.state.image_index.load_or_create("image", str(Path(settings.index_dir) / "image.npz"))
 
     app.state.individuals_index = Index()
-    app.state.individuals_index.load_or_create(INDIVIDUALS_COLLECTION, str(Path(settings.index_dir) / "individuals.npz"))
+    app.state.individuals_index.load_or_create(
+        INDIVIDUALS_COLLECTION, str(Path(settings.index_dir) / "individuals.npz")
+    )
 
     app.state.detections_index = Index()
     app.state.detections_index.load_or_create(DETECTIONS_COLLECTION, str(Path(settings.index_dir) / "detections.npz"))

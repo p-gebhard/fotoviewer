@@ -30,7 +30,7 @@ def enhance_preview(
                 settings.images_path, body.path, body.adjustments.to_adjustments(), body.working_id
             )
     except OSError:
-        raise HTTPException(status_code=415, detail="Image could not be read")
+        raise HTTPException(status_code=415, detail="Image could not be read") from None
     return Response(jpeg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
@@ -45,7 +45,7 @@ def enhance_auto(
         with not_found_as_http_404("Image not found"):
             return AdjustmentValues(**enhancer.suggest(settings.images_path, path, working_id).to_dict())
     except OSError:
-        raise HTTPException(status_code=415, detail="Image could not be read")
+        raise HTTPException(status_code=415, detail="Image could not be read") from None
 
 
 @router.post("/api/images/enhance/save", response_model=EnhanceSaveResponse)
@@ -61,7 +61,7 @@ def enhance_save(
                 settings.images_path, body.path, body.adjustments.to_adjustments(), body.working_id
             )
     except OSError:
-        raise HTTPException(status_code=415, detail="Image could not be read")
+        raise HTTPException(status_code=415, detail="Image could not be read") from None
     # Make the copy searchable; if an indexing run is already active, the next one picks it up.
     return EnhanceSaveResponse(path=new_path, reindex_started=start_background_reindex(request.app, settings))
 
@@ -102,7 +102,7 @@ def start_restoration(
         try:
             mask = _decode_mask(body.mask or "")
         except ValueError:
-            raise HTTPException(status_code=422, detail=translator("errors.empty_mask"))
+            raise HTTPException(status_code=422, detail=translator("errors.empty_mask")) from None
 
     with not_found_as_http_404("Image not found"):
         source = enhancer.source_path(settings.images_path, body.path, body.working_id)
@@ -112,9 +112,9 @@ def start_restoration(
         with Image.open(source) as image:
             restorer.check_output_size(tool, image.width, image.height)
     except OutputTooLargeError:
-        raise HTTPException(status_code=422, detail=translator("errors.output_too_large"))
+        raise HTTPException(status_code=422, detail=translator("errors.output_too_large")) from None
     except OSError:
-        raise HTTPException(status_code=415, detail="Image could not be read")
+        raise HTTPException(status_code=415, detail="Image could not be read") from None
 
     status = request.app.state.restore_status
     with request.app.state.restore_lock:

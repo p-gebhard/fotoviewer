@@ -23,11 +23,13 @@ def make_file(tmp_path, name, size_bytes=100):
 
 
 def test_find_duplicate_groups_groups_near_identical_images(tmp_path):
-    index = build_index([
-        ("a.jpg", [1.0, 0.0]),
-        ("b.jpg", [0.999, 0.001]),
-        ("c.jpg", [0.0, 1.0]),
-    ])
+    index = build_index(
+        [
+            ("a.jpg", [1.0, 0.0]),
+            ("b.jpg", [0.999, 0.001]),
+            ("c.jpg", [0.0, 1.0]),
+        ]
+    )
     for name in ("a.jpg", "b.jpg", "c.jpg"):
         make_file(tmp_path, name)
 
@@ -44,11 +46,13 @@ def test_find_duplicate_groups_chains_transitively(tmp_path):
         radians = math.radians(degrees)
         return [math.cos(radians), math.sin(radians)]
 
-    index = build_index([
-        ("a.jpg", at_angle(0)),
-        ("b.jpg", at_angle(20)),
-        ("c.jpg", at_angle(40)),
-    ])
+    index = build_index(
+        [
+            ("a.jpg", at_angle(0)),
+            ("b.jpg", at_angle(20)),
+            ("c.jpg", at_angle(40)),
+        ]
+    )
     for name in ("a.jpg", "b.jpg", "c.jpg"):
         make_file(tmp_path, name)
 
@@ -59,10 +63,12 @@ def test_find_duplicate_groups_chains_transitively(tmp_path):
 
 
 def test_find_duplicate_groups_excludes_singletons(tmp_path):
-    index = build_index([
-        ("a.jpg", [1.0, 0.0]),
-        ("b.jpg", [0.0, 1.0]),
-    ])
+    index = build_index(
+        [
+            ("a.jpg", [1.0, 0.0]),
+            ("b.jpg", [0.0, 1.0]),
+        ]
+    )
     for name in ("a.jpg", "b.jpg"):
         make_file(tmp_path, name)
 
@@ -76,10 +82,12 @@ def test_find_duplicate_groups_returns_empty_for_empty_index(tmp_path):
 
 
 def test_find_duplicate_groups_suggests_deleting_all_but_the_largest_file(tmp_path):
-    index = build_index([
-        ("a.jpg", [1.0, 0.0]),
-        ("b.jpg", [0.999, 0.001]),
-    ])
+    index = build_index(
+        [
+            ("a.jpg", [1.0, 0.0]),
+            ("b.jpg", [0.999, 0.001]),
+        ]
+    )
     make_file(tmp_path, "a.jpg", size_bytes=500)
     make_file(tmp_path, "b.jpg", size_bytes=100)
 

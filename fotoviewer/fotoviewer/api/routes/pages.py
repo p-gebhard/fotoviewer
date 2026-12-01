@@ -68,9 +68,7 @@ def individuals(request: Request, groups: list = Depends(get_individuals_overvie
 
 @router.get("/filter", response_class=HTMLResponse)
 def library_filter(request: Request, result: dict = Depends(get_library_filter_dependency)):
-    return request.app.state.templates.TemplateResponse(
-        request, "filter.html", {"active_page": "filter", **result}
-    )
+    return request.app.state.templates.TemplateResponse(request, "filter.html", {"active_page": "filter", **result})
 
 
 @router.get("/import", response_class=HTMLResponse)

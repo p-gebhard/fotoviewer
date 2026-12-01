@@ -88,7 +88,7 @@ def _box_filter(x: torch.Tensor, radius: int) -> torch.Tensor:
 
 def _gaussian_blur(x: torch.Tensor, sigma: float) -> torch.Tensor:
     """Separable Gaussian blur of a (H, W) tensor."""
-    radius = max(1, int(math.ceil(3 * sigma)))
+    radius = max(1, math.ceil(3 * sigma))
     coords = torch.arange(-radius, radius + 1, device=x.device, dtype=x.dtype)
     kernel = torch.exp(-(coords**2) / (2 * sigma**2))
     kernel = kernel / kernel.sum()
@@ -272,7 +272,9 @@ class PhotoEnhancer:
     restoration steps (see WorkingImages); the adjustments are then applied to that image
     instead of the original, while EXIF data and file name still come from the original."""
 
-    def __init__(self, device: str = "cpu", working_images: WorkingImages | None = None, preview_cache_size: int = 4) -> None:
+    def __init__(
+        self, device: str = "cpu", working_images: WorkingImages | None = None, preview_cache_size: int = 4
+    ) -> None:
         self.device = device
         self.working_images = working_images
         self._preview_cache: OrderedDict[tuple, Image.Image] = OrderedDict()

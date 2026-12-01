@@ -62,6 +62,7 @@ def test_start_reindex_passes_full_flag(client, monkeypatch):
     client.post("/api/reindex")
 
     import time
+
     for _ in range(50):
         if len(calls) == 2:
             break

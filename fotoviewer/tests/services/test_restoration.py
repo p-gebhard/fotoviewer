@@ -1,5 +1,4 @@
 import hashlib
-from pathlib import Path
 
 import pytest
 import torch
@@ -9,8 +8,8 @@ from fotoviewer.services.restoration import (
     TOOLS,
     LoadedModel,
     OutputTooLargeError,
-    Restorer,
     RestorationTool,
+    Restorer,
     _guided_transfer,
     _run_tiled,
     download_weights,
@@ -63,7 +62,9 @@ def test_tuple_outputs_are_unwrapped():
 
 def test_progress_reports_every_tile():
     calls = []
-    _run_tiled(LoadedModel(fn=lambda t: t), _tensor(_image(100, 100)), "cpu", tile=50, on_progress=lambda *a: calls.append(a))
+    _run_tiled(
+        LoadedModel(fn=lambda t: t), _tensor(_image(100, 100)), "cpu", tile=50, on_progress=lambda *a: calls.append(a)
+    )
     assert calls == [("processing", i, 4) for i in range(1, 5)]
 
 
@@ -184,7 +185,7 @@ def test_job_stores_result_as_working_image(tmp_path):
     assert status["phase"] == "done" and status["running"] is False
     meta = status["result"]
     assert meta["steps"] == ["retouch", "denoise"]
-    path, stored = working.get(meta["id"], "a.jpg")
+    path, _ = working.get(meta["id"], "a.jpg")
     assert Image.open(path).size == (64, 48)
 
 
@@ -196,13 +197,14 @@ def test_job_reports_errors(tmp_path):
 
 
 def test_faces_tool_downloads_detector_and_restores(tmp_path):
-    import numpy as np
 
     from fotoviewer.services.faces import FFHQ_TEMPLATE
 
     downloads = []
-    restorer = _restorer(tmp_path, lambda path, device: LoadedModel(fn=lambda t: torch.ones_like(t), minimum=512), downloads)
-    restorer._face_detector_factory = lambda path: (lambda rgb: [FFHQ_TEMPLATE * 0.5 + 20])
+    restorer = _restorer(
+        tmp_path, lambda path, device: LoadedModel(fn=lambda t: torch.ones_like(t), minimum=512), downloads
+    )
+    restorer._face_detector_factory = lambda path: lambda rgb: [FFHQ_TEMPLATE * 0.5 + 20]
     image = Image.new("RGB", (400, 300), (10, 10, 10))
 
     result = restorer.run("faces", image, strength=1.0)
@@ -232,7 +234,7 @@ def test_inpaint_tool_passes_mask_to_model(tmp_path):
 
     result = restorer.run("inpaint", image, mask=mask)
 
-    (x_shape, mask_shape, mask_max), = seen
+    ((x_shape, mask_shape, mask_max),) = seen
     assert x_shape[-2:] == mask_shape[-2:] and x_shape[-1] % 8 == 0 and x_shape[-2] % 8 == 0
     assert mask_max == 1.0
     assert result.getpixel((100, 50)) == (0, 0, 0)
@@ -247,7 +249,7 @@ def test_inpaint_requires_matching_mask(tmp_path):
 
 def test_job_reports_known_errors_with_key(tmp_path):
     restorer = _restorer(tmp_path, lambda path, device: LoadedModel(fn=lambda t: t))
-    restorer._face_detector_factory = lambda path: (lambda rgb: [])
+    restorer._face_detector_factory = lambda path: lambda rgb: []
     source = tmp_path / "a.jpg"
     _image(64, 48).save(source)
     status = {"running": True}
@@ -258,7 +260,6 @@ def test_job_reports_known_errors_with_key(tmp_path):
 
 
 def test_job_scales_mask_to_photo_size(tmp_path):
-    import numpy as np
 
     seen = []
     restorer = _restorer(tmp_path, lambda path, device: LoadedModel(fn=lambda x, m: seen.append(tuple(m.shape)) or x))
@@ -268,7 +269,9 @@ def test_job_scales_mask_to_photo_size(tmp_path):
     mask.paste(255, (40, 20, 60, 30))
     status = {"running": True}
 
-    run_restoration_job(restorer, WorkingImages(str(tmp_path / "edits")), source, "a.png", "inpaint", [], status, mask=mask)
+    run_restoration_job(
+        restorer, WorkingImages(str(tmp_path / "edits")), source, "a.png", "inpaint", [], status, mask=mask
+    )
 
     assert status["phase"] == "done", status
     assert seen  # model ran on a crop of the full-size photo

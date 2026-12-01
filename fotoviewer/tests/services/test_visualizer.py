@@ -9,7 +9,7 @@ def test_render_bboxes_draws_onto_the_image():
 
     render_bboxes(image, [{"label": "dog", "score": 0.9, "bbox": [5, 5, 30, 30]}])
 
-    assert list(image.getdata()) != list(blank.getdata())
+    assert image.tobytes() != blank.tobytes()
 
 
 def test_render_bboxes_prefers_identity_label_over_object_label():
@@ -20,4 +20,4 @@ def test_render_bboxes_prefers_identity_label_over_object_label():
     with_identity = image.copy()
     render_bboxes(with_identity, [{"label": "dog", "score": 0.9, "bbox": [5, 5, 30, 30], "identity": "Rex"}])
 
-    assert list(with_identity.getdata()) != list(without_identity.getdata())
+    assert with_identity.tobytes() != without_identity.tobytes()

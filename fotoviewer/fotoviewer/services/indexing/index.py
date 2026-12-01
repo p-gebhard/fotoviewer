@@ -1,12 +1,12 @@
 import os
+from typing import Any
+
 import numpy as np
-from typing import Dict, List, Any, Optional
 
 from fotoviewer.services.similarity import cosine_scores
 
 
 class Index:
-
     def __init__(self):
         self._loaded_indices = {}
 
@@ -38,8 +38,10 @@ class Index:
 
     def save(self, name: str, filename: str) -> None:
         index = self._loaded_indices[name]
-        with open(filename, 'wb') as f:
-            np.savez(f, features=np.array(index["features"], dtype=np.float32), files=np.array(index["files"], dtype=str))
+        with open(filename, "wb") as f:
+            np.savez(
+                f, features=np.array(index["features"], dtype=np.float32), files=np.array(index["files"], dtype=str)
+            )
 
     def num_features(self, name: str) -> int:
         return len(self._loaded_indices[name]["features"])
@@ -58,7 +60,7 @@ class Index:
         else:
             index["features"] = features
 
-    def add_batch(self, name: str, files: List[str], features: np.ndarray) -> None:
+    def add_batch(self, name: str, files: list[str], features: np.ndarray) -> None:
         index = self._loaded_indices[name]
         new_files = np.array(files, dtype=str)
         if index["features"].size:
@@ -80,7 +82,7 @@ class Index:
         self.create(name)
         self.add_batch(name, kept_files, kept_features)
 
-    def search(self, name: str, embedding: np.ndarray, k: int) -> List[Dict[str, Any]]:
+    def search(self, name: str, embedding: np.ndarray, k: int) -> list[dict[str, Any]]:
         if self.num_features(name) == 0:
             return []
         catalog_features = self._loaded_indices[name]["features"]
@@ -88,7 +90,4 @@ class Index:
         scores = cosine_scores(catalog_features, embedding)[:, 0]
         sorted_label_indices = np.argsort(scores)[::-1][:k]
         scores = scores.astype(dtype=float)
-        return [
-            {"file": files[idx], "score": scores[idx]}
-            for idx in sorted_label_indices
-        ]
+        return [{"file": files[idx], "score": scores[idx]} for idx in sorted_label_indices]

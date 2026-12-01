@@ -10,4 +10,4 @@ def not_found_as_http_404(detail: str):
     try:
         yield
     except ImageNotFoundError:
-        raise HTTPException(status_code=404, detail=detail)
+        raise HTTPException(status_code=404, detail=detail) from None

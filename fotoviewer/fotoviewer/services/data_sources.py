@@ -22,14 +22,18 @@ def _index_file_stats(index: Index, collection: str, file_path: Path) -> dict:
     return stats
 
 
-def get_data_overview(settings: Settings, image_index: Index, individuals_index: Index, detections_index: Index) -> dict:
+def get_data_overview(
+    settings: Settings, image_index: Index, individuals_index: Index, detections_index: Index
+) -> dict:
     index_dir = Path(settings.index_dir)
 
     image_stats = _index_file_stats(image_index, "image", index_dir / "image.npz")
 
     individuals_stats = _index_file_stats(individuals_index, INDIVIDUALS_COLLECTION, index_dir / "individuals.npz")
     individuals_stats["num_unique_names"] = (
-        len(set(individuals_index.files(INDIVIDUALS_COLLECTION))) if individuals_index.exists(INDIVIDUALS_COLLECTION) else 0
+        len(set(individuals_index.files(INDIVIDUALS_COLLECTION)))
+        if individuals_index.exists(INDIVIDUALS_COLLECTION)
+        else 0
     )
 
     detections_stats = _index_file_stats(detections_index, DETECTIONS_COLLECTION, index_dir / "detections.npz")

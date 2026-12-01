@@ -50,6 +50,7 @@ def test_duplicate_manifest_is_written_in_configured_language(client, tmp_path, 
 @pytest.mark.parametrize("language", ["de"])
 def test_user_data_in_translated_text_is_escaped(client, fake_services, language, tmp_path):
     import numpy as np
+
     from fotoviewer.services.identity import INDIVIDUALS_COLLECTION
 
     fake_services["individuals_index"].add(INDIVIDUALS_COLLECTION, "<script>x</script>", np.array([[1.0, 0.0]]))

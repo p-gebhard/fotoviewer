@@ -31,9 +31,7 @@ def test_start_import_rejects_second_import_while_running(client):
 
 
 def test_start_import_404_for_path_traversal_in_new_folder_name(client):
-    response = client.post(
-        "/api/import", json={"source_path": "/tmp", "new_folder_name": "../outside_secret"}
-    )
+    response = client.post("/api/import", json={"source_path": "/tmp", "new_folder_name": "../outside_secret"})
 
     assert response.status_code == 404
 

@@ -37,7 +37,9 @@ def _save_index(index_dir: str, individuals_index: Index) -> None:
     individuals_index.save(INDIVIDUALS_COLLECTION, str(_index_path(index_dir)))
 
 
-def _rewrite(index_dir: str, individuals_index: Index, names: list[str], features: np.ndarray, meta: list[dict]) -> None:
+def _rewrite(
+    index_dir: str, individuals_index: Index, names: list[str], features: np.ndarray, meta: list[dict]
+) -> None:
     individuals_index.drop(INDIVIDUALS_COLLECTION)
     individuals_index.create(INDIVIDUALS_COLLECTION)
     if names:
@@ -62,7 +64,7 @@ def list_individuals(index_dir: str, individuals_index: Index) -> list[dict]:
     meta = _load_metadata(index_dir, len(names))
 
     grouped: dict[str, list[dict]] = {}
-    for name, entry in zip(names, meta):
+    for name, entry in zip(names, meta, strict=True):
         grouped.setdefault(str(name), []).append(entry)
 
     return [{"name": name, "entries": entries} for name, entries in grouped.items()]

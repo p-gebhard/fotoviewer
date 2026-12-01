@@ -1,24 +1,18 @@
-import sys
 from contextlib import asynccontextmanager
-from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
 from starlette.testclient import TestClient
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
-
 from fotoviewer.core.config import Settings
 from fotoviewer.main import create_app
 from fotoviewer.services.date_cache import DateCache
 from fotoviewer.services.enhance import PhotoEnhancer
-from fotoviewer.services.restoration import LoadedModel, Restorer
-from fotoviewer.services.working_images import WorkingImages
 from fotoviewer.services.identity import INDIVIDUALS_COLLECTION
 from fotoviewer.services.indexing.detection_indexer import DETECTIONS_COLLECTION
 from fotoviewer.services.indexing.index import Index
+from fotoviewer.services.restoration import LoadedModel, Restorer
+from fotoviewer.services.working_images import WorkingImages
 
 
 @pytest.fixture

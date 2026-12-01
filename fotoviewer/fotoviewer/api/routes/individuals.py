@@ -4,7 +4,11 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Response
 from PIL import Image
 
-from fotoviewer.api.dependencies import get_image_processor_from_request, get_individuals_index_from_request, get_settings
+from fotoviewer.api.dependencies import (
+    get_image_processor_from_request,
+    get_individuals_index_from_request,
+    get_settings,
+)
 from fotoviewer.api.errors import not_found_as_http_404
 from fotoviewer.core.config import Settings
 from fotoviewer.schemas.identity import RegisterIndividualRequest, RenameIndividualRequest
@@ -44,7 +48,7 @@ def individual_thumbnail(
     try:
         entry = individuals_store.get_entry(settings.index_dir, individuals_index, entry_id)
     except IndividualEntryNotFoundError:
-        raise HTTPException(status_code=404, detail="Entry not found")
+        raise HTTPException(status_code=404, detail="Entry not found") from None
 
     if not entry["path"] or not entry["bbox"]:
         raise HTTPException(status_code=404, detail="No thumbnail available for this entry")
@@ -70,7 +74,7 @@ def rename_individual_entry(
     try:
         individuals_store.rename_entry(settings.index_dir, individuals_index, entry_id, body.name)
     except IndividualEntryNotFoundError:
-        raise HTTPException(status_code=404, detail="Entry not found")
+        raise HTTPException(status_code=404, detail="Entry not found") from None
 
 
 @router.delete("/api/individuals/{entry_id}", status_code=204)
@@ -82,7 +86,7 @@ def delete_individual_entry(
     try:
         individuals_store.delete_entry(settings.index_dir, individuals_index, entry_id)
     except IndividualEntryNotFoundError:
-        raise HTTPException(status_code=404, detail="Entry not found")
+        raise HTTPException(status_code=404, detail="Entry not found") from None
 
 
 @router.patch("/api/individuals/groups/{name}", status_code=204)

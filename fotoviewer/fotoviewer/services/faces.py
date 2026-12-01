@@ -5,8 +5,8 @@ Follows the approach of facexlib's FaceRestoreHelper (used by GFPGAN itself), wi
 detection by OpenCV's YuNet, which also provides the five landmarks for alignment.
 """
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 import cv2
 import numpy as np
@@ -15,7 +15,13 @@ FACE_SIZE = 512
 # Positions of eyes, nose tip and mouth corners (image left to right) in an aligned
 # 512×512 FFHQ face — the layout GFPGAN was trained on.
 FFHQ_TEMPLATE = np.array(
-    [[192.98138, 239.94708], [318.90277, 240.1936], [256.63416, 314.01935], [201.26117, 371.41043], [313.08905, 371.15118]],
+    [
+        [192.98138, 239.94708],
+        [318.90277, 240.1936],
+        [256.63416, 314.01935],
+        [201.26117, 371.41043],
+        [313.08905, 371.15118],
+    ],
     dtype=np.float32,
 )
 # Long side of the copy the detector runs on; faces are found reliably at this size and
@@ -38,7 +44,11 @@ def yunet_detector(weights_path: Path) -> FaceDetector:
     def detect(rgb: np.ndarray) -> list[np.ndarray]:
         height, width = rgb.shape[:2]
         factor = min(1.0, DETECTION_MAX_SIDE / max(height, width))
-        small = cv2.resize(rgb, (round(width * factor), round(height * factor)), interpolation=cv2.INTER_AREA) if factor < 1 else rgb
+        small = (
+            cv2.resize(rgb, (round(width * factor), round(height * factor)), interpolation=cv2.INTER_AREA)
+            if factor < 1
+            else rgb
+        )
         detector = cv2.FaceDetectorYN.create(str(weights_path), "", (small.shape[1], small.shape[0]), DETECTION_SCORE)
         _, faces = detector.detect(cv2.cvtColor(small, cv2.COLOR_RGB2BGR))
         if faces is None:
@@ -61,7 +71,10 @@ def paste_face(rgb: np.ndarray, restored: np.ndarray, affine: np.ndarray) -> Non
     box, blending it in with a soft-edged mask."""
     height, width = rgb.shape[:2]
     inverse = cv2.invertAffineTransform(affine)
-    corners = np.array([[0, 0, 1], [FACE_SIZE, 0, 1], [0, FACE_SIZE, 1], [FACE_SIZE, FACE_SIZE, 1]], dtype=np.float64) @ inverse.T
+    corners = (
+        np.array([[0, 0, 1], [FACE_SIZE, 0, 1], [0, FACE_SIZE, 1], [FACE_SIZE, FACE_SIZE, 1]], dtype=np.float64)
+        @ inverse.T
+    )
     x0, y0 = np.floor(corners.min(axis=0)).astype(int)
     x1, y1 = np.ceil(corners.max(axis=0)).astype(int)
     x0, y0, x1, y1 = max(0, x0), max(0, y0), min(width, x1), min(height, y1)

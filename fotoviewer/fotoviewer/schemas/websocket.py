@@ -1,4 +1,4 @@
-from typing import Annotated, Literal, Union
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, TypeAdapter
 
@@ -21,7 +21,7 @@ class SearchImagesByTextRequest(BaseModel):
 
 
 WebSocketRequest = Annotated[
-    Union[DetectObjectsInImageRequest, SearchSimilarImagesRequest, SearchImagesByTextRequest],
+    DetectObjectsInImageRequest | SearchSimilarImagesRequest | SearchImagesByTextRequest,
     Field(discriminator="command"),
 ]
 request_adapter = TypeAdapter(WebSocketRequest)

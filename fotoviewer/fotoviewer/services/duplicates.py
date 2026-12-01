@@ -63,7 +63,11 @@ def find_duplicate_groups(image_index: Index, threshold: float, images_path: str
         if len(indices) < 2:
             continue
         entries = [
-            {"file": str(files[i]), "score": best_score.get(i, 0.0), "size_bytes": _file_size(images_path, str(files[i]))}
+            {
+                "file": str(files[i]),
+                "score": best_score.get(i, 0.0),
+                "size_bytes": _file_size(images_path, str(files[i])),
+            }
             for i in indices
         ]
         largest_size = max(entry["size_bytes"] for entry in entries)

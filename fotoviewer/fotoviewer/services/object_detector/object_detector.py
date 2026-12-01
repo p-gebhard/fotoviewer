@@ -3,7 +3,6 @@ from transformers import RTDetrForObjectDetection, RTDetrImageProcessor
 
 
 class ObjectDetector:
-
     def __init__(self, device, model_name: str = "PekingU/rtdetr_r50vd", threshold: float = 0.7) -> None:
         self._device = device
         self.model_name = model_name
@@ -24,5 +23,5 @@ class ObjectDetector:
 
         return [
             {"label": self._model.config.id2label[label_id.item()], "score": score.item(), "bbox": box.tolist()}
-            for score, label_id, box in zip(results["scores"], results["labels"], results["boxes"])
+            for score, label_id, box in zip(results["scores"], results["labels"], results["boxes"], strict=True)
         ]

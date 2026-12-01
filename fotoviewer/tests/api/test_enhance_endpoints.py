@@ -39,7 +39,15 @@ def test_auto_returns_all_slider_values(client, photo):
     assert response.status_code == 200
     values = response.json()
     assert set(values) == {
-        "exposure", "contrast", "highlights", "shadows", "temperature", "tint", "saturation", "vibrance", "sharpen",
+        "exposure",
+        "contrast",
+        "highlights",
+        "shadows",
+        "temperature",
+        "tint",
+        "saturation",
+        "vibrance",
+        "sharpen",
     }
     assert values["temperature"] > 0  # bluish test image gets warmed up
 

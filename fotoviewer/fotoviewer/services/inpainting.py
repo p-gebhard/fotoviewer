@@ -6,7 +6,7 @@ pixels (with a slightly grown, feathered edge) are replaced, so everything else 
 its original sharpness.
 """
 
-from typing import Callable
+from collections.abc import Callable
 
 import cv2
 import numpy as np
@@ -62,5 +62,7 @@ def inpaint(
     alpha = np.maximum(alpha, crop_mask)[..., None]  # fully replace inside the mask itself
 
     result = rgb.copy()
-    result[y0:y1, x0:x1] = np.clip(alpha * filled.astype(np.float32) + (1 - alpha) * crop.astype(np.float32), 0, 255).astype(np.uint8)
+    result[y0:y1, x0:x1] = np.clip(
+        alpha * filled.astype(np.float32) + (1 - alpha) * crop.astype(np.float32), 0, 255
+    ).astype(np.uint8)
     return result

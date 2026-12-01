@@ -58,7 +58,7 @@ def test_unchanged_entries_keep_their_features(tmp_path):
 
     loaded = Index()
     loaded.load("image", str(out / "image.npz"))
-    by_file = dict(zip(map(str, loaded.files("image")), loaded.features("image").tolist()))
+    by_file = dict(zip(map(str, loaded.files("image")), loaded.features("image").tolist(), strict=True))
     assert by_file["a.jpg"] == [0.25, 0.5]
     assert by_file["b.jpg"] == [9.0, 9.0]
 

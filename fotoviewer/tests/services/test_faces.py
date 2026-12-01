@@ -47,6 +47,9 @@ def test_tiny_faces_are_ignored_and_no_faces_raise():
 def test_progress_counts_faces():
     calls = []
     restore_faces(
-        _photo(), lambda rgb: [_landmarks(), _landmarks(offset=(200, 100))], lambda f: f, on_progress=lambda *a: calls.append(a)
+        _photo(),
+        lambda rgb: [_landmarks(), _landmarks(offset=(200, 100))],
+        lambda f: f,
+        on_progress=lambda *a: calls.append(a),
     )
     assert calls == [(1, 2), (2, 2)]

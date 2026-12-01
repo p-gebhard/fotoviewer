@@ -58,6 +58,7 @@ def test_run_reindex_picks_up_files_added_after_a_recent_cache_population(tmp_pa
     make_image(images_path / "a.jpg")
 
     from fotoviewer.services.image_files import find_image_paths
+
     find_image_paths(str(images_path))  # populate the TTL cache with just a.jpg
     make_image(images_path / "b.jpg")  # added after the cache was populated
 
@@ -70,6 +71,7 @@ def test_run_reindex_picks_up_files_added_after_a_recent_cache_population(tmp_pa
     run_reindex(str(images_path), str(index_dir), image_processor, object_detector, status)
 
     from fotoviewer.services.indexing.index import Index
+
     loaded = Index()
     loaded.load("image", str(index_dir / "image.npz"))
     assert loaded.num_features("image") == 2

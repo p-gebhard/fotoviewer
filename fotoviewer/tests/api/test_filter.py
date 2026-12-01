@@ -29,7 +29,7 @@ def test_filter_page_filters_by_folder_query_param(client, fake_services, tmp_pa
     response = client.get("/filter", params={"folder": "Urlaub"})
 
     assert "Urlaub/a.jpg" in response.text
-    assert "\"b.jpg\"" not in response.text and ">b.jpg<" not in response.text
+    assert '"b.jpg"' not in response.text and ">b.jpg<" not in response.text
 
 
 def test_filter_page_shows_hint_when_detections_not_indexed(client, fake_services):

@@ -8,7 +8,6 @@ DETECTIONS_INDEX_FILENAME = "detections.npz"
 
 
 class DetectionIndexer:
-
     def __init__(self, object_detector: ObjectDetector, image_processor: ImageProcessor, model_key: str = "") -> None:
         self._object_detector = object_detector
         self._image_processor = image_processor

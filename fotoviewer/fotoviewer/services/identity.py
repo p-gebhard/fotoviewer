@@ -14,7 +14,11 @@ def crop_detection(image: Image.Image, bbox: list[float]) -> Image.Image:
 def identify_embedding(
     individuals_index: Index, embedding: np.ndarray, threshold: float
 ) -> tuple[str | None, float | None]:
-    num_entries = individuals_index.num_features(INDIVIDUALS_COLLECTION) if individuals_index.exists(INDIVIDUALS_COLLECTION) else 0
+    num_entries = (
+        individuals_index.num_features(INDIVIDUALS_COLLECTION)
+        if individuals_index.exists(INDIVIDUALS_COLLECTION)
+        else 0
+    )
     if num_entries == 0:
         return None, None
 
@@ -40,7 +44,10 @@ def identify_embedding(
 def identify_crop(
     image_processor: ImageProcessor, individuals_index: Index, crop_image: Image.Image, threshold: float
 ) -> tuple[str | None, float | None]:
-    if not individuals_index.exists(INDIVIDUALS_COLLECTION) or individuals_index.num_features(INDIVIDUALS_COLLECTION) == 0:
+    if (
+        not individuals_index.exists(INDIVIDUALS_COLLECTION)
+        or individuals_index.num_features(INDIVIDUALS_COLLECTION) == 0
+    ):
         return None, None
 
     features = image_processor.compute_image_features(crop_image)

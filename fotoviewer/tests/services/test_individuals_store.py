@@ -33,10 +33,13 @@ def test_list_individuals_groups_by_name(tmp_path):
     index = Index()
     index.create(INDIVIDUALS_COLLECTION)
     index.add_batch(INDIVIDUALS_COLLECTION, ["Rex", "Mia"], np.array([[1.0, 0.0], [0.0, 1.0]]))
-    individuals_store._save_metadata(str(tmp_path), [
-        {"id": "a", "path": "rex.jpg", "bbox": [0, 0, 1, 1]},
-        {"id": "b", "path": "mia.jpg", "bbox": [0, 0, 1, 1]},
-    ])
+    individuals_store._save_metadata(
+        str(tmp_path),
+        [
+            {"id": "a", "path": "rex.jpg", "bbox": [0, 0, 1, 1]},
+            {"id": "b", "path": "mia.jpg", "bbox": [0, 0, 1, 1]},
+        ],
+    )
 
     groups = individuals_store.list_individuals(str(tmp_path), index)
 
@@ -51,10 +54,13 @@ def test_list_individuals_returns_empty_for_missing_collection(tmp_path):
 
 def test_rename_entry_relabels_only_that_entry(tmp_path):
     index = make_index_with_two_entries()
-    individuals_store._save_metadata(str(tmp_path), [
-        {"id": "a", "path": "1.jpg", "bbox": [0, 0, 1, 1]},
-        {"id": "b", "path": "2.jpg", "bbox": [0, 0, 1, 1]},
-    ])
+    individuals_store._save_metadata(
+        str(tmp_path),
+        [
+            {"id": "a", "path": "1.jpg", "bbox": [0, 0, 1, 1]},
+            {"id": "b", "path": "2.jpg", "bbox": [0, 0, 1, 1]},
+        ],
+    )
 
     individuals_store.rename_entry(str(tmp_path), index, "b", "Rex (falsch)")
 
@@ -72,10 +78,13 @@ def test_rename_entry_raises_for_unknown_id(tmp_path):
 
 def test_delete_entry_removes_matching_feature_and_metadata(tmp_path):
     index = make_index_with_two_entries()
-    individuals_store._save_metadata(str(tmp_path), [
-        {"id": "a", "path": "1.jpg", "bbox": [0, 0, 1, 1]},
-        {"id": "b", "path": "2.jpg", "bbox": [0, 0, 1, 1]},
-    ])
+    individuals_store._save_metadata(
+        str(tmp_path),
+        [
+            {"id": "a", "path": "1.jpg", "bbox": [0, 0, 1, 1]},
+            {"id": "b", "path": "2.jpg", "bbox": [0, 0, 1, 1]},
+        ],
+    )
 
     individuals_store.delete_entry(str(tmp_path), index, "a")
 
@@ -121,10 +130,13 @@ def test_delete_group_leaves_empty_collection_when_all_removed(tmp_path):
 
 def test_get_entry_returns_metadata(tmp_path):
     index = make_index_with_two_entries()
-    individuals_store._save_metadata(str(tmp_path), [
-        {"id": "a", "path": "1.jpg", "bbox": [0, 0, 1, 1]},
-        {"id": "b", "path": "2.jpg", "bbox": [0, 0, 1, 1]},
-    ])
+    individuals_store._save_metadata(
+        str(tmp_path),
+        [
+            {"id": "a", "path": "1.jpg", "bbox": [0, 0, 1, 1]},
+            {"id": "b", "path": "2.jpg", "bbox": [0, 0, 1, 1]},
+        ],
+    )
 
     entry = individuals_store.get_entry(str(tmp_path), index, "b")
 

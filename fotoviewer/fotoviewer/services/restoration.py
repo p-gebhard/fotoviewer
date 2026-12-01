@@ -12,9 +12,10 @@ import hashlib
 import math
 import os
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Literal
+from typing import Literal
 
 import numpy as np
 import torch
@@ -187,7 +188,9 @@ def load_spandrel_model(weights_path: Path, device: str) -> LoadedModel:
     )
 
 
-def download_weights(tool: RestorationTool | WeightFile, target: Path, on_progress: ProgressCallback | None = None) -> None:
+def download_weights(
+    tool: RestorationTool | WeightFile, target: Path, on_progress: ProgressCallback | None = None
+) -> None:
     """Downloads a weights file to target, verifying the SHA256 checksum."""
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = target.with_name(f".{target.name}.{os.getpid()}.part")
@@ -266,7 +269,9 @@ def _box(x: torch.Tensor, radius: int) -> torch.Tensor:
     return F.avg_pool2d(x, 2 * radius + 1, stride=1, padding=radius, count_include_pad=False)
 
 
-def _guided_transfer(low_in: torch.Tensor, low_out: torch.Tensor, full_in: torch.Tensor, radius: int = 2) -> torch.Tensor:
+def _guided_transfer(
+    low_in: torch.Tensor, low_out: torch.Tensor, full_in: torch.Tensor, radius: int = 2
+) -> torch.Tensor:
     """Fits a local per-channel linear map low_in -> low_out (guided filter coefficients),
     upsamples it and applies it to the full-resolution input. This transfers the tonal and
     color correction of a model that only ran on a downscaled copy without losing detail."""
@@ -284,7 +289,9 @@ def _guided_transfer(low_in: torch.Tensor, low_out: torch.Tensor, full_in: torch
     return (a * full_in + b).clamp(0, 1)
 
 
-def _run_global(model: LoadedModel, x: torch.Tensor, device: str, max_side: int, on_progress: ProgressCallback | None) -> torch.Tensor:
+def _run_global(
+    model: LoadedModel, x: torch.Tensor, device: str, max_side: int, on_progress: ProgressCallback | None
+) -> torch.Tensor:
     _, _, height, width = x.shape
     if on_progress:
         on_progress("processing", 0, 1)
@@ -330,7 +337,9 @@ def _run_faces(
     return restore_faces(rgb, detector, restore, strength, progress)
 
 
-def _run_inpaint(model: LoadedModel, rgb: np.ndarray, mask: np.ndarray, device: str, on_progress: ProgressCallback | None) -> np.ndarray:
+def _run_inpaint(
+    model: LoadedModel, rgb: np.ndarray, mask: np.ndarray, device: str, on_progress: ProgressCallback | None
+) -> np.ndarray:
     def fill(crop: np.ndarray, crop_mask: np.ndarray) -> np.ndarray:
         h, w = crop_mask.shape
         m = model.multiple_of
@@ -407,7 +416,9 @@ class Restorer:
         if on_progress:
             on_progress("loading", 0, 0)
         rgb = np.array(image.convert("RGB"), dtype=np.uint8)
-        detector = self._face_detector_factory(self.weights_path(tool.extra_weights[0])) if tool.mode == "faces" else None
+        detector = (
+            self._face_detector_factory(self.weights_path(tool.extra_weights[0])) if tool.mode == "faces" else None
+        )
 
         # Try the configured device (with shrinking tiles for tiled models), finally the CPU.
         if self.device == "cpu":
@@ -427,9 +438,15 @@ class Restorer:
                 elif tool.mode == "inpaint":
                     out = _run_inpaint(model, rgb, mask, device, on_progress)
                 elif tool.mode == "global":
-                    out = _to_uint8_image(_run_global(model, _from_uint8_image(rgb, "cpu"), device, GLOBAL_MAX_SIDE * tile // 512, on_progress))
+                    out = _to_uint8_image(
+                        _run_global(
+                            model, _from_uint8_image(rgb, "cpu"), device, GLOBAL_MAX_SIDE * tile // 512, on_progress
+                        )
+                    )
                 else:
-                    out = _to_uint8_image(_run_tiled(model, _from_uint8_image(rgb, "cpu"), device, tile, on_progress=on_progress))
+                    out = _to_uint8_image(
+                        _run_tiled(model, _from_uint8_image(rgb, "cpu"), device, tile, on_progress=on_progress)
+                    )
                 break
             except (torch.OutOfMemoryError, RuntimeError) as e:
                 if not _is_out_of_memory(e):

@@ -31,9 +31,14 @@ def test_index_folder_stores_one_entry_per_detection(tmp_path):
     output_dir = tmp_path / "out"
     output_dir.mkdir()
 
-    detector = make_detector([
-        [{"label": "dog", "score": 0.9, "bbox": [0, 0, 10, 10]}, {"label": "person", "score": 0.8, "bbox": [10, 10, 20, 20]}],
-    ])
+    detector = make_detector(
+        [
+            [
+                {"label": "dog", "score": 0.9, "bbox": [0, 0, 10, 10]},
+                {"label": "person", "score": 0.8, "bbox": [10, 10, 20, 20]},
+            ],
+        ]
+    )
     processor = make_processor()
 
     DetectionIndexer(detector, processor).index_folder(str(images_dir), str(output_dir))
@@ -100,4 +105,6 @@ def test_index_folder_skips_hidden_folders(tmp_path):
 
 def test_index_folder_raises_for_missing_folder(tmp_path):
     with pytest.raises(ValueError):
-        DetectionIndexer(make_detector([]), make_processor()).index_folder(str(tmp_path / "does-not-exist"), str(tmp_path))
+        DetectionIndexer(make_detector([]), make_processor()).index_folder(
+            str(tmp_path / "does-not-exist"), str(tmp_path)
+        )

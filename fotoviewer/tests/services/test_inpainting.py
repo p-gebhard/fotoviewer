@@ -34,9 +34,9 @@ def test_only_a_crop_around_the_mask_is_processed():
 
     inpaint(photo, mask, _fill_with(1, calls))
 
-    (crop_shape, mask_shape, dtype), = calls
+    ((crop_shape, mask_shape, dtype),) = calls
     assert crop_shape[:2] == mask_shape
-    assert dtype == bool
+    assert dtype is np.dtype(bool)
     assert crop_shape[0] < 400 and crop_shape[1] < 400
 
 

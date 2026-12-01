@@ -1,4 +1,5 @@
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 
@@ -9,7 +10,6 @@ IMAGE_INDEX_FILENAME = "image.npz"
 
 
 class Indexer:
-
     def __init__(self, feature_extractor: Callable[[Any], np.ndarray], model_key: str = "") -> None:
         self._feature_extractor = feature_extractor
         self._model_key = model_key

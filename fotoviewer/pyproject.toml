@@ -22,7 +22,11 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "httpx"]
+dev = [
+    "httpx2>=2.14.0",
+    "pytest",
+    "ruff>=0.17.6",
+]
 
 [project.scripts]
 fotoviewer-create-index = "fotoviewer.cli.create_index:main"
@@ -42,3 +46,18 @@ fotoviewer = ["templates/*.html", "static/*", "locales/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+
+# "×" is used deliberately in UI texts and docs (dimensions, "Upscale ×2").
+allowed-confusables = ["×"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency injection works by calling these in parameter defaults.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]

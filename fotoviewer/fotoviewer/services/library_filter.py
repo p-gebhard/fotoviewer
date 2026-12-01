@@ -1,9 +1,9 @@
 from datetime import datetime
 from pathlib import Path
 
+from fotoviewer.services.date_cache import DateCache
 from fotoviewer.services.identity import identify_embedding
 from fotoviewer.services.image_files import ImageNotFoundError
-from fotoviewer.services.date_cache import DateCache
 from fotoviewer.services.indexing.detection_indexer import DETECTIONS_COLLECTION
 from fotoviewer.services.indexing.index import Index
 
@@ -21,7 +21,7 @@ def _matched_individuals(detections_index: Index, individuals_index: Index, name
     features = detections_index.features(DETECTIONS_COLLECTION)
 
     matched = set()
-    for file, embedding in zip(files, features):
+    for file, embedding in zip(files, features, strict=True):
         identity, _ = identify_embedding(individuals_index, embedding.reshape(1, -1), threshold)
         if identity == name:
             matched.add(str(file))
@@ -50,9 +50,7 @@ def _in_year_range(
         return False
     if year_from is not None and year < year_from:
         return False
-    if year_to is not None and year > year_to:
-        return False
-    return True
+    return year_to is None or year <= year_to
 
 
 def list_folder_options(image_index: Index) -> list[str]:

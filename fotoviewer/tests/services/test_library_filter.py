@@ -83,7 +83,9 @@ def test_filter_library_individual_immediately_reflects_new_reference_without_re
     # Tagging a new reference (no detection re-indexing) makes it immediately findable.
     individuals_index.add(INDIVIDUALS_COLLECTION, "Rex", unit(np.array([[1.0, 0.0]])))
 
-    assert filter_library(image_index, individuals_index, detections_index, "/unused", 0.75, individual="Rex") == ["a.jpg"]
+    assert filter_library(image_index, individuals_index, detections_index, "/unused", 0.75, individual="Rex") == [
+        "a.jpg"
+    ]
 
 
 def test_filter_library_returns_empty_when_detections_index_has_no_entries():

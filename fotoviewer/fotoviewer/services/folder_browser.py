@@ -15,11 +15,13 @@ def list_folder(images_path: str, relative_path: str) -> dict:
         entry_path = full_path / entry
         if entry_path.is_dir():
             entry_relative_path = f"{relative_path}/{entry}" if relative_path else entry
-            folders.append({
-                "name": entry,
-                "path": entry_relative_path,
-                "image_count": len(find_image_paths(str(entry_path))),
-            })
+            folders.append(
+                {
+                    "name": entry,
+                    "path": entry_relative_path,
+                    "image_count": len(find_image_paths(str(entry_path))),
+                }
+            )
         elif os.path.splitext(entry.lower())[-1] in IMAGE_EXTENSIONS:
             images.append(entry)
 

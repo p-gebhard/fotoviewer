@@ -2,7 +2,13 @@ import pytest
 import torch
 from PIL import Image
 
-from fotoviewer.services.enhance import Adjustments, PhotoEnhancer, apply_adjustments, edited_copy_path, suggest_adjustments
+from fotoviewer.services.enhance import (
+    Adjustments,
+    PhotoEnhancer,
+    apply_adjustments,
+    edited_copy_path,
+    suggest_adjustments,
+)
 from fotoviewer.services.image_files import ImageNotFoundError
 
 
@@ -136,7 +142,9 @@ def test_preview_raises_for_missing_image(tmp_path):
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="no CUDA device")
 def test_gpu_and_cpu_results_match():
     rgb = _gradient(128, 128)
-    adj = Adjustments(exposure=0.4, shadows=0.5, highlights=-0.5, contrast=0.3, temperature=0.2, vibrance=0.3, sharpen=0.5)
+    adj = Adjustments(
+        exposure=0.4, shadows=0.5, highlights=-0.5, contrast=0.3, temperature=0.2, vibrance=0.3, sharpen=0.5
+    )
     cpu = apply_adjustments(rgb, adj)
     gpu = apply_adjustments(rgb.cuda(), adj).cpu()
     assert torch.allclose(cpu, gpu, atol=1e-3)

@@ -4,7 +4,11 @@ from pathlib import Path
 from fotoviewer.services.date_cache import DATE_CACHE_FILENAME, DateCache
 from fotoviewer.services.image_files import find_image_paths, invalidate
 from fotoviewer.services.image_processor import ImageProcessor
-from fotoviewer.services.indexing.detection_indexer import DETECTIONS_COLLECTION, DETECTIONS_INDEX_FILENAME, DetectionIndexer
+from fotoviewer.services.indexing.detection_indexer import (
+    DETECTIONS_COLLECTION,
+    DETECTIONS_INDEX_FILENAME,
+    DetectionIndexer,
+)
 from fotoviewer.services.indexing.indexer import IMAGE_COLLECTION, IMAGE_INDEX_FILENAME, Indexer
 from fotoviewer.services.object_detector.object_detector import ObjectDetector
 
@@ -43,9 +47,9 @@ def run_indexers(
     )
 
     status["phase"] = "indexing_detections"
-    DetectionIndexer(object_detector, image_processor, detection_model_key(object_detector, image_processor)).index_folder(
-        images_path, index_dir, full=full, on_progress=on_progress
-    )
+    DetectionIndexer(
+        object_detector, image_processor, detection_model_key(object_detector, image_processor)
+    ).index_folder(images_path, index_dir, full=full, on_progress=on_progress)
 
     status["phase"] = "indexing_dates"
     status.pop("progress", None)

@@ -165,11 +165,15 @@ Weights are downloaded on first use of a tool to `FOTOVIEWER_MODEL_DIR` from the
 
 Typical durations on a GTX 1660 (6 GB): retouch/night shot, enhance faces and remove object ~1–2 s, denoise/reduce blur/JPEG artifacts 10–50 s for 12–18 MP photos, upscale ×2 of a 5 MP photo ~16 s. On the CPU, expect several minutes.
 
-## Tests
+## Tests and code style
 
 ```
 uv run pytest
+uv run ruff check .
+uv run ruff format --check .
 ```
+
+The tests use no real models, network access or personal data (services are replaced by fakes in [tests/conftest.py](tests/conftest.py)). Linting and formatting rules are configured in `pyproject.toml`; `uv run ruff check --fix . && uv run ruff format .` fixes most findings automatically. Please run all three commands before committing.
 
 ## Known limitations
 
