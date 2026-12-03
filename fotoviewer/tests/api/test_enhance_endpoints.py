@@ -230,3 +230,19 @@ def test_only_adjustment_sliders_are_marked_as_adjustments(client, photo):
     # Face strength and brush size must not be treated as photo adjustments by the editor.
     assert html.count('class="adjustment"') == 9
     assert 'id="face_strength"' in html and 'id="brush_size"' in html
+
+
+def test_restore_waits_while_indexing_holds_the_gpu(client, photo):
+    import time
+
+    lock = client.app.state.gpu_lock
+    lock.acquire()
+    try:
+        assert client.post("/api/images/restore", json={"path": photo, "tool": "denoise"}).status_code == 202
+        deadline = time.time() + 5
+        while client.get("/api/images/restore/status").json()["phase"] != "waiting":
+            assert time.time() < deadline
+            time.sleep(0.02)
+    finally:
+        lock.release()
+    assert _wait_for_restoration(client)["phase"] == "done"

@@ -86,6 +86,7 @@
   "js.restore.tool.faces": "Gesichter verbessern",
   "js.restore.tool.inpaint": "Objekt entfernen",
   "js.restore.starting": "Wird gestartet …",
+  "js.restore.waiting": "Warte auf die GPU (Indexierung läuft) …",
   "js.restore.downloading": "Lade Modell herunter … {percent}%",
   "js.restore.loading": "Lade Modell …",
   "js.restore.processing": "Verarbeite … {done}/{total}",
@@ -173,6 +174,7 @@
 
   "js.phase.idle": "",
   "js.phase.starting": "Wird gestartet …",
+  "js.phase.waiting": "Warte auf die GPU (ein KI-Werkzeug läuft) …",
   "js.phase.copying": "Kopiere Fotos …",
   "js.phase.indexing_images": "Baue Such-Index …",
   "js.phase.indexing_detections": "Baue Objekt-Index …",

@@ -66,7 +66,7 @@ function show_restore_status(status) {
     log.textContent = status.error_key
       ? t("js.restore.error." + status.error_key)
       : t("js.error", {message: status.error});
-  } else if (["starting", "loading", "storing", "done"].includes(status.phase)) {
+  } else if (["starting", "waiting", "loading", "storing", "done"].includes(status.phase)) {
     log.textContent = t("js.restore." + status.phase);
   }
 }

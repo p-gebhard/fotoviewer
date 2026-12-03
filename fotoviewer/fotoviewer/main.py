@@ -81,6 +81,8 @@ def create_app(settings: Settings | None = None, lifespan=lifespan) -> FastAPI:
     # Only one AI restoration job at a time — they need a lot of GPU memory.
     app.state.restore_status = {"running": False, "phase": "idle", "error": None, "result": None}
     app.state.restore_lock = threading.Lock()
+    # Shared by indexing, import and AI restoration jobs so they don't compete for GPU memory.
+    app.state.gpu_lock = threading.Lock()
     app.state.templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
     app.state.templates.env.globals.update(
         t=app.state.translator,

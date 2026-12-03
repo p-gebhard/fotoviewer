@@ -1,5 +1,6 @@
 import os
 import shutil
+import threading
 from pathlib import Path
 
 from fotoviewer.services.date_cache import DateCache
@@ -39,6 +40,7 @@ def run_import(
     object_detector: ObjectDetector,
     status: dict,
     date_cache: DateCache | None = None,
+    gpu_lock: threading.Lock | None = None,
 ) -> None:
     try:
         status["phase"] = "copying"
@@ -46,7 +48,9 @@ def run_import(
 
         invalidate(images_path)
 
-        run_indexers(images_path, index_dir, image_processor, object_detector, status, date_cache=date_cache)
+        run_indexers(
+            images_path, index_dir, image_processor, object_detector, status, date_cache=date_cache, gpu_lock=gpu_lock
+        )
 
         status["phase"] = "done"
     except Exception as e:

@@ -86,6 +86,7 @@
   "js.restore.tool.faces": "Enhance faces",
   "js.restore.tool.inpaint": "Remove object",
   "js.restore.starting": "Starting …",
+  "js.restore.waiting": "Waiting for the GPU (indexing is running) …",
   "js.restore.downloading": "Downloading model … {percent}%",
   "js.restore.loading": "Loading model …",
   "js.restore.processing": "Processing … {done}/{total}",
@@ -173,6 +174,7 @@
 
   "js.phase.idle": "",
   "js.phase.starting": "Starting …",
+  "js.phase.waiting": "Waiting for the GPU (an AI tool is running) …",
   "js.phase.copying": "Copying photos …",
   "js.phase.indexing_images": "Building search index …",
   "js.phase.indexing_detections": "Building object index …",

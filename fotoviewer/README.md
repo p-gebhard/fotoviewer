@@ -1,6 +1,8 @@
 # Foto Viewer
 
-Local semantic photo search with object detection. All models (SigLIP2 for text/image search, RT-DETR for object detection) run entirely locally — there is no cloud API. Model weights are downloaded once from Hugging Face on first start and cached locally afterwards.
+Local photo library app: semantic text/image search, object detection, recognizing individuals, duplicate cleanup, filtering, import and photo editing (classic adjustments plus AI tools such as denoising, upscaling, face restoration and object removal). All models run entirely locally — there is no cloud API; weights are downloaded once on first use and cached afterwards.
+
+The code is licensed under GPL-3.0-or-later (see `LICENSE`). The pretrained models have their own licenses — all permissive (MIT, Apache-2.0, BSD-3-Clause), with one caveat: GFPGAN (face restoration) was trained on FFHQ, which only allows non-commercial use. Details in [Models](#models) and [AI tools](#ai-tools).
 
 ## Setup
 
@@ -39,11 +41,7 @@ cp .env.example .env   # set FOTOVIEWER_IMAGES_PATH to your photo folder
 
 On the very first start, the model weights (several GB) are downloaded from Hugging Face. The app also starts without an index; the search page then shows a hint, and the index can be built from the app via `/sources` ("Reindex now") instead of the command line.
 
-## Running
-
-```
-uv run uvicorn fotoviewer.main:app --reload
-```
+## Security
 
 By default the app only binds to `127.0.0.1` and has **no authentication** — a deliberate choice for a local single-user tool. Before binding to `0.0.0.0` or exposing it on a network, put an auth layer in front of it (e.g. a reverse proxy with basic auth).
 
@@ -161,7 +159,7 @@ Above the sliders, the panel offers AI restoration tools (hover a button for a s
 
 **Remove object** shows a canvas over the photo to paint the area to remove (brush size adjustable). Only a crop around the mask with surrounding context is sent to LaMa (downscaled to at most 1024 px if needed); in the photo, only the painted pixels — slightly grown and feathered — are replaced, so the rest keeps full sharpness ([fotoviewer/services/inpainting.py](fotoviewer/services/inpainting.py)). Works best for objects in front of structured or uniform backgrounds; large objects in front of complex scenes are filled with plausible but invented content.
 
-Weights are downloaded on first use of a tool to `FOTOVIEWER_MODEL_DIR` from the authors' GitHub releases or Hugging Face (NAFNet: a mirror of the official weights; LaMa: the converted checkpoint from lama-cleaner) and verified against pinned SHA256 checksums ([fotoviewer/services/restoration/tools.py](fotoviewer/services/restoration/tools.py); inference in [inference.py](fotoviewer/services/restoration/inference.py), job control in [restorer.py](fotoviewer/services/restoration/restorer.py)). A model is loaded onto the GPU only for the duration of a job and released afterwards, so it does not permanently take GPU memory away from search and detection. Photos are processed in 512 px tiles with overlap (no visible seams); on GPU out-of-memory the tile size is reduced, finally falling back to the CPU. The Retinexformer tools need the whole image to estimate the illumination, so they run on a downscaled copy (max. 1024 px) and the correction is transferred to full resolution with a guided filter, keeping all detail. All models run in float32 — half precision produces NaNs on GTX 16xx cards.
+Weights are downloaded on first use of a tool to `FOTOVIEWER_MODEL_DIR` from the authors' GitHub releases or Hugging Face (NAFNet: a mirror of the official weights; LaMa: the converted checkpoint from lama-cleaner) and verified against pinned SHA256 checksums ([fotoviewer/services/restoration/tools.py](fotoviewer/services/restoration/tools.py); inference in [inference.py](fotoviewer/services/restoration/inference.py), job control in [restorer.py](fotoviewer/services/restoration/restorer.py)). A model is loaded onto the GPU only for the duration of a job and released afterwards, so it does not permanently take GPU memory away from search and detection. AI jobs, reindexing and imports also never run at the same time: a job that finds the GPU busy shows "Waiting for the GPU …" and starts as soon as the other one is done ([fotoviewer/services/gpu.py](fotoviewer/services/gpu.py)); this applies to jobs started from the app, not to the command-line indexers. Photos are processed in 512 px tiles with overlap (no visible seams); on GPU out-of-memory the tile size is reduced, finally falling back to the CPU. The Retinexformer tools need the whole image to estimate the illumination, so they run on a downscaled copy (max. 1024 px) and the correction is transferred to full resolution with a guided filter, keeping all detail. All models run in float32 — half precision produces NaNs on GTX 16xx cards.
 
 Typical durations on a GTX 1660 (6 GB): retouch/night shot, enhance faces and remove object ~1–2 s, denoise/reduce blur/JPEG artifacts 10–50 s for 12–18 MP photos, upscale ×2 of a 5 MP photo ~16 s. On the CPU, expect several minutes.
 

@@ -28,6 +28,7 @@ def start_background_reindex(app, settings: Settings, full: bool = False) -> boo
             status,
             full=full,
             date_cache=app.state.date_cache,
+            gpu_lock=app.state.gpu_lock,
         )
         reload_indices(app.state, settings.index_dir)
 

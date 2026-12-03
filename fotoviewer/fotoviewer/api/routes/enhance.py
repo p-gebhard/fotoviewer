@@ -126,6 +126,7 @@ def start_restoration(
     threading.Thread(
         target=run_restoration_job,
         args=(restorer, enhancer.working_images, source, body.path, body.tool, steps, status, mask, body.strength),
+        kwargs={"gpu_lock": request.app.state.gpu_lock},
         daemon=True,
     ).start()
     return {"status": "started"}

@@ -5,6 +5,7 @@ finally the CPU on out-of-memory, and the background job that stores the result 
 intermediate image.
 """
 
+import threading
 from collections.abc import Callable
 from pathlib import Path
 
@@ -13,6 +14,7 @@ import torch
 from PIL import Image, ImageOps
 
 from fotoviewer.services.faces import FaceDetector, NoFacesFoundError, yunet_detector
+from fotoviewer.services.gpu import exclusive_gpu
 from fotoviewer.services.inpainting import EmptyMaskError
 from fotoviewer.services.restoration.inference import (
     GLOBAL_MAX_SIDE,
@@ -152,6 +154,7 @@ def run_restoration_job(
     status: dict,
     mask: Image.Image | None = None,
     strength: float = 1.0,
+    gpu_lock: threading.Lock | None = None,
 ) -> None:
     """Background job: runs one tool on source_path (the original or an earlier
     intermediate result) and stores the output as a new intermediate image. Progress,
@@ -169,7 +172,8 @@ def run_restoration_job(
         if mask is not None:
             # The mask was painted on a (possibly downscaled) preview; scale it to the photo.
             mask_array = np.array(mask.convert("L").resize(image.size, Image.Resampling.BILINEAR)) > 64
-        result = restorer.run(tool_key, image, on_progress, mask=mask_array, strength=strength)
+        with exclusive_gpu(gpu_lock, status):
+            result = restorer.run(tool_key, image, on_progress, mask=mask_array, strength=strength)
         status["phase"] = "storing"
         status.pop("progress", None)
         status["result"] = working_images.create(relative_path, [*previous_steps, tool_key], result)

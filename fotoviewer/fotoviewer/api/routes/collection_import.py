@@ -48,6 +48,7 @@ def start_import(
             object_detector,
             status,
             date_cache=request.app.state.date_cache,
+            gpu_lock=request.app.state.gpu_lock,
         )
         reload_indices(request.app.state, settings.index_dir)
 

@@ -274,3 +274,31 @@ def test_job_scales_mask_to_photo_size(tmp_path):
 
     assert status["phase"] == "done", status
     assert seen  # model ran on a crop of the full-size photo
+
+
+def test_job_waits_for_gpu_lock(tmp_path):
+    import threading
+    import time
+
+    restorer = _restorer(tmp_path, lambda path, device: LoadedModel(fn=lambda t: t))
+    source = tmp_path / "a.jpg"
+    _image(64, 48).save(source)
+    status = {"running": True, "phase": "starting"}
+    lock = threading.Lock()
+    lock.acquire()  # e.g. indexing is running
+
+    thread = threading.Thread(
+        target=run_restoration_job,
+        args=(restorer, WorkingImages(str(tmp_path / "edits")), source, "a.jpg", "denoise", [], status),
+        kwargs={"gpu_lock": lock},
+    )
+    thread.start()
+    deadline = time.time() + 5
+    while status["phase"] != "waiting":
+        assert time.time() < deadline
+        time.sleep(0.01)
+
+    lock.release()
+    thread.join(10)
+    assert status["phase"] == "done", status
+    assert not lock.locked()

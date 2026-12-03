@@ -115,3 +115,35 @@ def test_run_reindex_writes_date_cache(tmp_path):
     run_reindex(str(images_path), str(index_dir), image_processor, object_detector, {"running": True})
 
     assert (index_dir / "dates.json").exists()
+
+
+def test_run_reindex_waits_for_gpu_lock(tmp_path):
+    import threading
+    import time
+
+    images_path = tmp_path / "library"
+    make_image(images_path / "a.jpg")
+    image_processor = MagicMock()
+    image_processor.compute_image_features.return_value = np.array([[1.0, 0.0]])
+    object_detector = MagicMock()
+    object_detector.detect.return_value = []
+    status = {"running": True, "phase": "starting", "error": None}
+    lock = threading.Lock()
+    lock.acquire()  # e.g. an AI tool is running
+
+    thread = threading.Thread(
+        target=run_reindex,
+        args=(str(images_path), str(tmp_path / "indices"), image_processor, object_detector, status),
+        kwargs={"gpu_lock": lock},
+    )
+    thread.start()
+    deadline = time.time() + 5
+    while status["phase"] != "waiting":
+        assert time.time() < deadline
+        time.sleep(0.01)
+    image_processor.compute_image_features.assert_not_called()
+
+    lock.release()
+    thread.join(10)
+    assert status["phase"] == "done", status
+    assert not lock.locked()
