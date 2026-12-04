@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <a href="/people" class="back-link">{{ t("person.back") }}</a>
+    <div class="person-header">
+      <h2>{{ name }}</h2>
+      <div class="individual-group-actions" id="person_actions" data-name="{{ name }}">
+        <input type="text" class="rename-input" value="{{ name }}">
+        <button type="button" id="person_rename">{{ t("person.rename") }}</button>
+        <button type="button" class="danger" id="person_delete">{{ t("person.delete") }}</button>
+      </div>
+    </div>
+
+    <h3 class="section-title">{{ t("person.photos", count=photos | length) }}</h3>
+    <div class="results-grid">
+      {% for photo in photos %}
+        <a href="/image?path={{ photo | urlencode }}">
+          <img class="simimg" src="/thumbnails?path={{ photo | urlencode }}" loading="lazy" alt="">
+        </a>
+      {% endfor %}
+    </div>
+
+    <h3 class="section-title">{{ t("person.faces", count=faces | length) }}</h3>
+    <p class="empty-state">{{ t("person.faces_hint") }}</p>
+    <div class="face-row wrap">
+      {% for face in faces %}
+        <div class="face-tile {{ 'recognized' if face.source == 'recognized' }}" data-face-id="{{ face.id }}"
+             title="{{ t('person.recognized', percent=(face.score * 100) | round | int) if face.source == 'recognized' else t('person.named') }}">
+          <a href="/image?path={{ face.path | urlencode }}">
+            <img class="face-thumb small" src="/faces/thumbnail?id={{ face.id | urlencode }}" loading="lazy" alt="">
+          </a>
+          <button type="button" class="danger face-reject" title="{{ t('person.not_this_person', name=name) }}">×</button>
+        </div>
+      {% endfor %}
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ static_url('people.js') }}"></script>
+{% endblock %}

@@ -217,6 +217,7 @@ function open_editor() {
   // Detection boxes refer to the original's pixel coordinates, not the preview's.
   document.querySelectorAll("#detection_overlay .bbox").forEach(el => el.remove());
   document.getElementById("detect_btn").disabled = true;
+  document.getElementById("faces_btn").disabled = true;
   update_ai_steps();
   document.getElementById("edit_panel").scrollIntoView({behavior: "smooth", block: "nearest"});
 }
@@ -229,6 +230,7 @@ function close_editor() {
   document.getElementById("edit_panel").hidden = true;
   document.getElementById("edit_btn").hidden = false;
   document.getElementById("detect_btn").disabled = false;
+  document.getElementById("faces_btn").disabled = false;
   document.getElementById("edit_log").textContent = "";
 }
 

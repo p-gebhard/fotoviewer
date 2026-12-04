@@ -1,4 +1,4 @@
-// Detail page: object detection overlay and tagging individuals.
+// Detail page: object detection overlay, tagging individuals and naming faces.
 // Expects DETAIL_PAGE (path, width, height, maxOutputMegapixels) and t() from base.html.
 
 function detect_objects() {
@@ -67,4 +67,67 @@ function tag_individual(bbox) {
       detect_objects();
     })
     .catch(() => alert(t("js.detail.tag_failed")));
+}
+
+// --- Faces: show recognized people, click a face to name it. ---
+
+function place_box(element, box, img) {
+  // box: [x, y, width, height] in pixels of the upright photo.
+  const [x, y, w, h] = box;
+  element.style.left = (x / img.naturalWidth * 100) + "%";
+  element.style.top = (y / img.naturalHeight * 100) + "%";
+  element.style.width = (w / img.naturalWidth * 100) + "%";
+  element.style.height = (h / img.naturalHeight * 100) + "%";
+}
+
+async function show_faces() {
+  const btn = document.getElementById("faces_btn");
+  btn.disabled = true;
+  try {
+    const response = await fetch("/api/images/faces?path=" + encodeURIComponent(DETAIL_PAGE.path));
+    if (!response.ok) {
+      throw new Error(response.status);
+    }
+    const data = await response.json();
+    const img = document.getElementById("detail_image");
+    const overlay = document.getElementById("detection_overlay");
+    overlay.querySelectorAll(".face-box").forEach(el => el.remove());
+    if (!data.faces.length) {
+      alert(t("js.faces.none"));
+    }
+    data.faces.forEach(face => {
+      const box = document.createElement("div");
+      box.className = "bbox face-box" + (face.name ? "" : " unknown");
+      place_box(box, face.box, img);
+      const label = document.createElement("span");
+      label.className = "bbox-label";
+      label.textContent = face.name
+        ? (face.source === "recognized" ? `${face.name} (${Math.round(face.score * 100)}%)` : face.name)
+        : "?";
+      box.appendChild(label);
+      box.addEventListener("click", () => name_face(face));
+      overlay.appendChild(box);
+    });
+  } catch (e) {
+    alert(t("js.faces.failed"));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function name_face(face) {
+  const name = window.prompt(t("js.faces.prompt_name"), face.name || "");
+  if (name === null || !name.trim() || (name.trim() === face.name && face.source === "named")) {
+    return;
+  }
+  const response = await fetch("/api/faces/assign", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({face_ids: [face.id], name: name.trim()}),
+  });
+  if (!response.ok) {
+    alert(t("js.faces.failed"));
+    return;
+  }
+  show_faces();
 }

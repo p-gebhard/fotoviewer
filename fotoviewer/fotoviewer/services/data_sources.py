@@ -5,7 +5,9 @@ from fotoviewer.core.config import Settings
 from fotoviewer.services.identity import INDIVIDUALS_COLLECTION
 from fotoviewer.services.image_files import find_image_paths
 from fotoviewer.services.indexing.detection_indexer import DETECTIONS_COLLECTION
+from fotoviewer.services.indexing.face_indexer import FACES_COLLECTION, FACES_INDEX_FILENAME
 from fotoviewer.services.indexing.index import Index
+from fotoviewer.services.people import PeopleStore
 
 
 def _index_file_stats(index: Index, collection: str, file_path: Path) -> dict:
@@ -23,7 +25,12 @@ def _index_file_stats(index: Index, collection: str, file_path: Path) -> dict:
 
 
 def get_data_overview(
-    settings: Settings, image_index: Index, individuals_index: Index, detections_index: Index
+    settings: Settings,
+    image_index: Index,
+    individuals_index: Index,
+    detections_index: Index,
+    faces_index: Index | None = None,
+    people_store: PeopleStore | None = None,
 ) -> dict:
     index_dir = Path(settings.index_dir)
 
@@ -38,6 +45,9 @@ def get_data_overview(
 
     detections_stats = _index_file_stats(detections_index, DETECTIONS_COLLECTION, index_dir / "detections.npz")
 
+    faces_stats = _index_file_stats(faces_index or Index(), FACES_COLLECTION, index_dir / FACES_INDEX_FILENAME)
+    faces_stats["num_people"] = len(people_store.person_names()) if people_store else 0
+
     return {
         "images_path": settings.images_path,
         "total_files_on_disk": len(find_image_paths(settings.images_path)),
@@ -48,4 +58,6 @@ def get_data_overview(
         "image_index": image_stats,
         "individuals_index": individuals_stats,
         "detections_index": detections_stats,
+        "faces_index": faces_stats,
+        "face_match_threshold": settings.face_match_threshold,
     }

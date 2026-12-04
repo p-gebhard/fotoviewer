@@ -6,6 +6,7 @@ from fotoviewer.services.identity import identify_embedding
 from fotoviewer.services.image_files import ImageNotFoundError
 from fotoviewer.services.indexing.detection_indexer import DETECTIONS_COLLECTION
 from fotoviewer.services.indexing.index import Index
+from fotoviewer.services.people import PeopleService
 
 
 def _in_folder(file_path: str, folder: str) -> bool:
@@ -72,6 +73,8 @@ def filter_library(
     year_from: int | None = None,
     year_to: int | None = None,
     date_cache: DateCache | None = None,
+    person: str | None = None,
+    people_service: PeopleService | None = None,
 ) -> list[str]:
     files = [str(f) for f in image_index.files("image")] if image_index.exists("image") else []
 
@@ -81,6 +84,10 @@ def filter_library(
     if individual:
         matched = _matched_individuals(detections_index, individuals_index, individual, identity_threshold)
         files = [f for f in files if f in matched]
+
+    if person:
+        photos = set(people_service.photos_of_person(person)) if people_service else set()
+        files = [f for f in files if f in photos]
 
     if year_from is not None or year_to is not None:
         date_cache = date_cache or DateCache()

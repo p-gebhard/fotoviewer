@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     embedding_model_name: str = "google/siglip2-base-patch16-224"
     detection_model_name: str = "PekingU/rtdetr_r50vd"
     identity_match_threshold: float = 0.75
+    # Cosine similarity (SFace) from which an unnamed face is recognized as a named person.
+    face_match_threshold: float = 0.4
     duplicate_match_threshold: float = 0.95
     detection_threshold: float = 0.7
     device: str | None = None

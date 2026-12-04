@@ -15,19 +15,24 @@ from fotoviewer.api.routes import (
     individuals,
     metadata,
     pages,
+    people,
     reindex,
     thumbnails,
+    timeline,
     websocket,
 )
 from fotoviewer.core.config import Settings
 from fotoviewer.core.i18n import Translator
 from fotoviewer.services.date_cache import DATE_CACHE_FILENAME, DateCache
 from fotoviewer.services.enhance import PhotoEnhancer
+from fotoviewer.services.face_recognition import FaceAnalyzer
 from fotoviewer.services.identity import INDIVIDUALS_COLLECTION
 from fotoviewer.services.image_processor import ImageProcessor
 from fotoviewer.services.indexing.detection_indexer import DETECTIONS_COLLECTION
+from fotoviewer.services.indexing.face_indexer import FACES_COLLECTION, FACES_INDEX_FILENAME
 from fotoviewer.services.indexing.index import Index
 from fotoviewer.services.object_detector.object_detector import ObjectDetector
+from fotoviewer.services.people import PEOPLE_FILENAME, PeopleService, PeopleStore
 from fotoviewer.services.restoration import Restorer
 from fotoviewer.services.working_images import WORKING_DIRNAME, WorkingImages
 
@@ -65,6 +70,14 @@ async def lifespan(app: FastAPI):
     working_images.cleanup()
     app.state.photo_enhancer = PhotoEnhancer(device, working_images)
     app.state.restorer = Restorer(device, settings.model_dir)
+    app.state.faces_index = Index()
+    app.state.faces_index.load_or_create(FACES_COLLECTION, str(Path(settings.index_dir) / FACES_INDEX_FILENAME))
+    app.state.face_analyzer = FaceAnalyzer(settings.model_dir)
+    app.state.people_store = PeopleStore(str(Path(settings.index_dir) / PEOPLE_FILENAME))
+    app.state.people_service = PeopleService(
+        app.state.faces_index, app.state.people_store, settings.face_match_threshold
+    )
+
     app.state.date_cache = DateCache(str(Path(settings.index_dir) / DATE_CACHE_FILENAME))
 
     app.state.import_status = {"running": False, "phase": "idle", "error": None, "copy_result": None}
@@ -103,6 +116,8 @@ def create_app(settings: Settings | None = None, lifespan=lifespan) -> FastAPI:
     app.include_router(reindex.router)
     app.include_router(thumbnails.router)
     app.include_router(enhance.router)
+    app.include_router(people.router)
+    app.include_router(timeline.router)
     app.include_router(websocket.router)
     return app
 

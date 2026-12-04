@@ -1,0 +1,52 @@
+from datetime import date
+
+from PIL import ExifTags, Image
+
+from fotoviewer.services.date_cache import DateCache
+from fotoviewer.services.timeline import adjacent_months, photos_of_month, timeline_overview, undated_photos
+
+
+def make_photo(path, taken=None):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    exif = Image.Exif()
+    if taken:
+        exif.get_ifd(ExifTags.IFD.Exif)[0x9003] = taken
+    Image.new("RGB", (8, 8)).save(path, exif=exif.tobytes())
+
+
+def library(tmp_path):
+    make_photo(tmp_path / "a.jpg", "2023:05:02 10:00:00")
+    make_photo(tmp_path / "b.jpg", "2023:05:01 09:00:00")
+    make_photo(tmp_path / "sub" / "c.jpg", "2023:05:01 18:00:00")
+    make_photo(tmp_path / "d.jpg", "2024:12:24 20:00:00")
+    make_photo(tmp_path / "scan.jpg")
+    return str(tmp_path)
+
+
+def test_overview_groups_years_and_months_newest_first(tmp_path):
+    overview = timeline_overview(library(tmp_path), DateCache())
+
+    assert [y["year"] for y in overview["years"]] == [2024, 2023]
+    may = overview["years"][1]["months"][0]
+    assert may == {"month": 5, "count": 3, "cover": "b.jpg"}  # first photo of the month
+    assert overview["undated_count"] == 1
+    assert overview["total"] == 5
+
+
+def test_month_photos_grouped_by_day_in_order(tmp_path):
+    days = photos_of_month(library(tmp_path), DateCache(), 2023, 5)
+    assert days == [
+        {"day": date(2023, 5, 1), "photos": ["b.jpg", "sub/c.jpg"]},
+        {"day": date(2023, 5, 2), "photos": ["a.jpg"]},
+    ]
+    assert photos_of_month(str(tmp_path), DateCache(), 2023, 6) == []
+
+
+def test_undated_photos(tmp_path):
+    assert undated_photos(library(tmp_path), DateCache()) == ["scan.jpg"]
+
+
+def test_adjacent_months(tmp_path):
+    overview = timeline_overview(library(tmp_path), DateCache())
+    assert adjacent_months(overview, 2023, 5) == (None, (2024, 12))
+    assert adjacent_months(overview, 2024, 12) == ((2023, 5), None)

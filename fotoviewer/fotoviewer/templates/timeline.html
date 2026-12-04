@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% macro month_name(number) %}{{ t("timeline.month_" ~ number) }}{% endmacro %}
+
+{% block content %}
+    {% if view == "overview" %}
+      <h2>{{ t("timeline.title") }}</h2>
+      {% if not overview.years and not overview.undated_count %}
+        <p class="empty-state">{{ t("timeline.empty") }}</p>
+      {% endif %}
+      {% for year in overview.years %}
+        <h3 class="section-title">{{ year.year }} <span class="person-count">{{ t("timeline.photo_count", count=year.count) }}</span></h3>
+        <div class="month-grid">
+          {% for month in year.months %}
+            <a class="month-card" href="/timeline?year={{ year.year }}&month={{ month.month }}">
+              <img class="simimg" src="/thumbnails?path={{ month.cover | urlencode }}" loading="lazy" alt="">
+              <span class="month-label">{{ month_name(month.month) }}</span>
+              <span class="person-count">{{ t("timeline.photo_count", count=month.count) }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% endfor %}
+      {% if overview.undated_count %}
+        <p class="empty-state">
+          <a href="/timeline?undated=true">{{ t("timeline.undated_link", count=overview.undated_count) }}</a>
+        </p>
+      {% endif %}
+
+    {% elif view == "month" %}
+      <a href="/timeline" class="back-link">{{ t("timeline.back") }}</a>
+      <div class="timeline-nav">
+        {% if previous %}
+          <a href="/timeline?year={{ previous[0] }}&month={{ previous[1] }}">← {{ month_name(previous[1]) }} {{ previous[0] }}</a>
+        {% else %}<span></span>{% endif %}
+        <h2>{{ month_name(month) }} {{ year }}</h2>
+        {% if following %}
+          <a href="/timeline?year={{ following[0] }}&month={{ following[1] }}">{{ month_name(following[1]) }} {{ following[0] }} →</a>
+        {% else %}<span></span>{% endif %}
+      </div>
+      {% for day in days %}
+        <h3 class="section-title">{{ t("timeline.day_title", day=day.day.day, month=month_name(day.day.month), year=day.day.year) }}</h3>
+        <div class="results-grid">
+          {% for photo in day.photos %}
+            <a href="/image?path={{ photo | urlencode }}">
+              <img class="simimg" src="/thumbnails?path={{ photo | urlencode }}" loading="lazy" alt="">
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="empty-state">{{ t("timeline.no_photos") }}</p>
+      {% endfor %}
+
+    {% else %}
+      <a href="/timeline" class="back-link">{{ t("timeline.back") }}</a>
+      <h2>{{ t("timeline.undated_title") }}</h2>
+      <p class="empty-state">{{ t("timeline.undated_hint") }}</p>
+      <div class="results-grid">
+        {% for photo in photos %}
+          <a href="/image?path={{ photo | urlencode }}">
+            <img class="simimg" src="/thumbnails?path={{ photo | urlencode }}" loading="lazy" alt="">
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+{% endblock %}

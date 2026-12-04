@@ -30,8 +30,8 @@ def test_every_key_used_in_templates_exists():
     used = set()
     for template in [*TEMPLATES_DIR.glob("*.html"), *STATIC_DIR.glob("*.js")]:
         used |= set(re.findall(r"""\bt\(\s*["']([\w.]+)["']""", template.read_text()))
-    # JS builds phase keys dynamically ("js.phase." + status.phase)
-    used = {key for key in used if not key.endswith(".")}
+    # Dynamically built keys ("js.phase." + status.phase, "timeline.month_" ~ number) are prefixes.
+    used = {key for key in used if not key.endswith((".", "_"))}
     assert used, "no translation keys found in templates"
     assert used <= known, used - known
 

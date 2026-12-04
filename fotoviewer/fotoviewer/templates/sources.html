@@ -55,6 +55,20 @@
       </div>
 
       <div class="stat-card card">
+        <h3>{{ t("sources.faces_index") }}</h3>
+        <dl>
+          <dt>{{ t("sources.file") }}</dt>
+          <dd>{{ overview.faces_index.path }}</dd>
+          <dt>{{ t("sources.detected_faces") }}</dt>
+          <dd>{{ overview.faces_index.num_entries }}</dd>
+          <dt>{{ t("sources.named_people") }}</dt>
+          <dd>{{ overview.faces_index.num_people }}</dd>
+          <dt>{{ t("sources.last_modified") }}</dt>
+          <dd>{{ overview.faces_index.last_modified or "-" }}</dd>
+        </dl>
+      </div>
+
+      <div class="stat-card card">
         <h3>{{ t("sources.models") }}</h3>
         <dl>
           <dt>{{ t("sources.model_search") }}</dt>

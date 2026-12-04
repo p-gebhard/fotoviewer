@@ -41,6 +41,7 @@ def run_import(
     status: dict,
     date_cache: DateCache | None = None,
     gpu_lock: threading.Lock | None = None,
+    face_analyzer=None,
 ) -> None:
     try:
         status["phase"] = "copying"
@@ -49,7 +50,14 @@ def run_import(
         invalidate(images_path)
 
         run_indexers(
-            images_path, index_dir, image_processor, object_detector, status, date_cache=date_cache, gpu_lock=gpu_lock
+            images_path,
+            index_dir,
+            image_processor,
+            object_detector,
+            status,
+            date_cache=date_cache,
+            gpu_lock=gpu_lock,
+            face_analyzer=face_analyzer,
         )
 
         status["phase"] = "done"

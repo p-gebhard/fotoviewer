@@ -147,3 +147,26 @@ def test_run_reindex_waits_for_gpu_lock(tmp_path):
     thread.join(10)
     assert status["phase"] == "done", status
     assert not lock.locked()
+
+
+def test_run_reindex_builds_face_index_when_analyzer_given(tmp_path):
+    from fotoviewer.services.face_recognition import DetectedFace
+
+    class Analyzer:
+        def analyze(self, image):
+            return [DetectedFace((1, 2, 3, 4), np.ones(128, dtype=np.float32) / np.sqrt(128))]
+
+    images_path = tmp_path / "library"
+    make_image(images_path / "a.jpg")
+    image_processor = MagicMock()
+    image_processor.compute_image_features.return_value = np.array([[1.0, 0.0]])
+    object_detector = MagicMock()
+    object_detector.detect.return_value = []
+    status = {"running": True, "phase": "starting", "error": None}
+
+    run_reindex(
+        str(images_path), str(tmp_path / "indices"), image_processor, object_detector, status, face_analyzer=Analyzer()
+    )
+
+    assert status["phase"] == "done", status
+    assert (tmp_path / "indices" / "faces.npz").exists()

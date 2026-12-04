@@ -32,6 +32,7 @@ dev = [
 fotoviewer-create-index = "fotoviewer.cli.create_index:main"
 fotoviewer-search = "fotoviewer.cli.search:main"
 fotoviewer-index-detections = "fotoviewer.cli.index_detections:main"
+fotoviewer-index-faces = "fotoviewer.cli.index_faces:main"
 
 [build-system]
 requires = ["setuptools>=77"]

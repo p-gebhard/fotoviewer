@@ -25,9 +25,10 @@ cp .env.example .env   # set FOTOVIEWER_IMAGES_PATH to your photo folder
    uv run fotoviewer-create-index
    ```
 
-   Optionally also build the object index used by `/filter` (see [Library filter](#library-filter-filter)):
+   Optionally also build the face index used by `/people` (see [People](#people-people)) and the object index used by `/filter` (see [Library filter](#library-filter-filter)):
 
    ```
+   uv run fotoviewer-index-faces
    uv run fotoviewer-index-detections
    ```
 
@@ -52,10 +53,12 @@ By default the app only binds to `127.0.0.1` and has **no authentication** — a
 | `/` | Semantic text/image search |
 | `/image?path=...` | Detail page: metadata, object detection, tagging individuals, photo editing |
 | `/folders` | File browser for the configured photo library |
+| `/timeline` | Photos by year, month and day of capture (see below) |
+| `/people` | Recognized people and suggestions for unnamed faces; `/person?name=...` shows all photos of a person (see below) |
 | `/sources` | Overview of indices, models and thresholds; manual reindexing of the library |
 | `/individuals` | Manage the gallery of individuals (rename, delete) |
 | `/duplicates` | Review possible duplicate groups and delete selected files (see below) |
-| `/filter` | Filter the library by folder, individual and date range (see below) |
+| `/filter` | Filter the library by folder, person, individual and date range (see below) |
 | `/import` | Copy photos from any source folder into the library and reindex automatically |
 
 ## Models
@@ -65,6 +68,7 @@ All models run locally. Search and detection use [`transformers`](https://github
 | Model | Hugging Face ID (default) | Purpose | Code |
 |---|---|---|---|
 | SigLIP2 | `google/siglip2-base-patch16-224` | Text/image embeddings for semantic search **and** the basis for recognizing individuals (embedding of the cropped detection) | [fotoviewer/services/image_processor.py](fotoviewer/services/image_processor.py) |
+| YuNet + SFace | OpenCV model zoo (`face_detection_yunet_2023mar`, `face_recognition_sface_2021dec`) | Face detection and face recognition embeddings for `/people`; run on the CPU, downloaded on first use (MIT / Apache-2.0) | [fotoviewer/services/face_recognition.py](fotoviewer/services/face_recognition.py) |
 | RT-DETR | `PekingU/rtdetr_r50vd` | Object detection (91 COCO classes) — both for detection on a stored photo's detail page and for the WebSocket upload flow | [fotoviewer/services/object_detector/object_detector.py](fotoviewer/services/object_detector/object_detector.py) |
 
 Both model names can be swapped via `FOTOVIEWER_EMBEDDING_MODEL_NAME` / `FOTOVIEWER_DETECTION_MODEL_NAME` (see configuration below). Recognizing individuals does not use a dedicated model, only SigLIP2 on cropped detections (see [fotoviewer/services/identity.py](fotoviewer/services/identity.py) and the limitations below).
@@ -80,6 +84,7 @@ Via environment variables prefixed with `FOTOVIEWER_` (see [fotoviewer/core/conf
 | `FOTOVIEWER_EMBEDDING_MODEL_NAME` | `google/siglip2-base-patch16-224` | Model for text/image search |
 | `FOTOVIEWER_DETECTION_MODEL_NAME` | `PekingU/rtdetr_r50vd` | Model for object detection |
 | `FOTOVIEWER_IDENTITY_MATCH_THRESHOLD` | `0.75` | Threshold for recognizing individuals (see limitations below) |
+| `FOTOVIEWER_FACE_MATCH_THRESHOLD` | `0.4` | Similarity from which an unnamed face is recognized as a named person on `/people` |
 | `FOTOVIEWER_DUPLICATE_MATCH_THRESHOLD` | `0.95` | Threshold for duplicate detection on `/duplicates` |
 | `FOTOVIEWER_DETECTION_THRESHOLD` | `0.7` | Minimum score for RT-DETR to report a detection |
 | `FOTOVIEWER_DEVICE` | – (auto) | Force `cuda` or `cpu`; leave empty for automatic detection |
@@ -115,6 +120,28 @@ Alternatively, the library can be updated from within the app on `/sources` ("Re
 ## Deleting duplicates (`/duplicates`)
 
 Deleted duplicates are not removed permanently but moved to `.duplicates/<timestamp>/` inside the photo library, under their original relative path. Each run also writes a `manifest.txt` listing all moved files. To restore a file, simply move it back into the library under the same relative path. Files are only deleted for good once the `.duplicates` folder is emptied manually.
+
+## People (`/people`)
+
+Recognizes people by their faces. Every photo's faces are detected (YuNet) and described by face recognition embeddings (SFace) — unlike SigLIP2 (see [Known limitations](#recognizing-individuals-is-unreliable)), these are trained to tell people apart. Build the face index once (it is also updated by every reindex from the app, including after imports):
+
+```
+uv run fotoviewer-index-faces
+```
+
+It runs on the CPU (about 15 minutes per 10,000 photos, faster if the GPU is busy otherwise) and is incremental like the other indices; the models (40 MB) are downloaded on first use.
+
+- **Who is this?** Faces nobody has named yet are grouped into suggestions of the same person. Entering a name names the whole group; giving two groups the same name merges them. Groups of strangers can be ignored.
+- **Recognition:** Every unnamed face is compared with all named faces; if the most similar one reaches `FOTOVIEWER_FACE_MATCH_THRESHOLD`, the face is recognized as that person. Naming a single face is often enough to find the person on many other photos.
+- **Corrections:** On a person's page, automatically recognized faces have a dashed border; × marks a face as "not this person" so it is never recognized as them again. People can be renamed, or their name removed from all faces.
+- **Detail page:** "Show people" draws the faces of a photo (also of photos not indexed yet); clicking a face names it.
+- **Filter:** `/filter` can filter by person.
+
+Names and corrections are stored in `people.json` in the index directory, keyed by photo and face position — they survive reindexing as long as the photo is unchanged ([fotoviewer/services/people.py](fotoviewer/services/people.py)).
+
+## Timeline (`/timeline`)
+
+Shows the library grouped by year and month of the capture date (from the date cache, see below), with a cover photo per month; a month shows its photos by day, with links to the previous and next month. Photos without a capture date are listed separately ([fotoviewer/services/timeline.py](fotoviewer/services/timeline.py)).
 
 ## Library filter (`/filter`)
 
@@ -177,6 +204,8 @@ The tests use no real models, network access or personal data (services are repl
 
 ### Recognizing individuals is unreliable
 
+*For people, use [People](#people-people) instead, which uses dedicated face recognition. Individuals remain useful for animals and objects, with the limitations below.*
+
 On the image detail page, a detected box can be given a name (e.g. "Rex" instead of just "dog"). Future detections are then matched via cosine similarity against the resulting gallery of reference embeddings ([fotoviewer/services/identity.py](fotoviewer/services/identity.py)).
 
 **This works mechanically, but is not reliable enough for real use in practice.** In a test with one reference image ("Rex") against a completely different photo with other people and animals, *all* eleven objects detected on it matched "Rex" with scores between 0.79 and 0.85 — only slightly below the score of the actual self-match (0.9999) and well above the default threshold of 0.75.
@@ -188,7 +217,6 @@ On the image detail page, a detected box can be given a name (e.g. "Rex" instead
 **Further possible steps** (not implemented yet):
 - Raise the threshold significantly (e.g. 0.95+) — at the risk of false negatives for genuine matches in a different pose/lighting.
 - Require a minimum number of reference photos per individual before a name is considered as a match at all.
-- Add dedicated embeddings for people (face recognition) — SigLIP2 is not the right tool for this, but it would mean an additional model dependency.
 
 ### Object detection is limited to 91 COCO classes
 

@@ -15,6 +15,7 @@ from fotoviewer.services.indexing.index import Index
 from fotoviewer.services.individuals_store import list_individuals
 from fotoviewer.services.library_filter import filter_library, list_folder_options
 from fotoviewer.services.object_detector.object_detector import ObjectDetector
+from fotoviewer.services.people import PeopleService
 
 
 def get_settings(request: Request) -> Settings:
@@ -65,6 +66,10 @@ def get_photo_enhancer_from_request(request: Request) -> PhotoEnhancer:
     return request.app.state.photo_enhancer
 
 
+def get_people_service_from_request(request: Request) -> PeopleService:
+    return request.app.state.people_service
+
+
 def get_image_metadata_or_404(path: str, settings: Settings = Depends(get_settings)) -> dict:
     with not_found_as_http_404("Image not found"):
         return get_image_metadata(settings.images_path, path)
@@ -104,8 +109,16 @@ def get_data_overview_dependency(
     image_index: Index = Depends(get_image_index_from_request),
     individuals_index: Index = Depends(get_individuals_index_from_request),
     detections_index: Index = Depends(get_detections_index_from_request),
+    people_service: PeopleService = Depends(get_people_service_from_request),
 ) -> dict:
-    return get_data_overview(settings, image_index, individuals_index, detections_index)
+    return get_data_overview(
+        settings,
+        image_index,
+        individuals_index,
+        detections_index,
+        people_service.faces_index,
+        people_service.store,
+    )
 
 
 def get_duplicate_groups_dependency(
@@ -125,6 +138,7 @@ def get_individuals_overview_dependency(
 def get_library_filter_dependency(
     folder: str = "",
     individual: str = "",
+    person: str = "",
     year_from: str = "",
     year_to: str = "",
     settings: Settings = Depends(get_settings),
@@ -132,6 +146,7 @@ def get_library_filter_dependency(
     individuals_index: Index = Depends(get_individuals_index_from_request),
     detections_index: Index = Depends(get_detections_index_from_request),
     date_cache: DateCache = Depends(get_date_cache_from_request),
+    people_service: PeopleService = Depends(get_people_service_from_request),
 ) -> dict:
     parsed_year_from = int(year_from) if year_from.strip().isdigit() else None
     parsed_year_to = int(year_to) if year_to.strip().isdigit() else None
@@ -147,17 +162,22 @@ def get_library_filter_dependency(
         year_from=parsed_year_from,
         year_to=parsed_year_to,
         date_cache=date_cache,
+        person=person or None,
+        people_service=people_service,
     )
 
     return {
         "files": files,
         "folder_options": list_folder_options(image_index),
         "individual_options": [group["name"] for group in list_individuals(settings.index_dir, individuals_index)],
+        "person_options": people_service.store.person_names(),
+        "faces_indexed": people_service.is_indexed(),
         "detections_indexed": detections_index.exists(DETECTIONS_COLLECTION)
         and detections_index.num_features(DETECTIONS_COLLECTION) > 0,
         "selected": {
             "folder": folder,
             "individual": individual,
+            "person": person,
             "year_from": year_from,
             "year_to": year_to,
         },

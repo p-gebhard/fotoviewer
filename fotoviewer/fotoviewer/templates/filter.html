@@ -16,6 +16,16 @@
         </label>
 
         <label>
+          {{ t("filter.person") }}
+          <select name="person">
+            <option value="">{{ t("filter.all") }}</option>
+            {% for option in person_options %}
+              <option value="{{ option }}" {{ "selected" if selected.person == option }}>{{ option }}</option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label>
           {{ t("filter.individual") }}
           <select name="individual">
             <option value="">{{ t("filter.all") }}</option>

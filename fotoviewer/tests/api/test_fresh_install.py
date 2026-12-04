@@ -33,6 +33,7 @@ def test_reload_indices_tolerates_missing_index_files(tmp_path):
     class State:
         image_index = Index()
         detections_index = Index()
+        faces_index = Index()
 
     reload_indices(State, str(tmp_path))
 
