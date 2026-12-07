@@ -87,3 +87,21 @@ def test_index_folder_skips_unreadable_images_without_failing(tmp_path):
 def test_index_folder_raises_for_missing_folder(tmp_path):
     with pytest.raises(ValueError):
         Indexer(fake_feature_extractor).index_folder(str(tmp_path / "does-not-exist"), str(tmp_path))
+
+
+def test_jpegs_are_decoded_at_reduced_size(tmp_path):
+    from PIL import Image
+
+    from fotoviewer.services.indexing.indexer import IMAGE_DRAFT_SIZE, Indexer
+
+    Image.new("RGB", (4000, 3000), "red").save(tmp_path / "big.jpg")
+    sizes = []
+
+    def extractor(image):
+        sizes.append(image.size)
+        return np.ones((1, 2))
+
+    Indexer(extractor).index_folder(str(tmp_path), str(tmp_path / "out"))
+
+    ((width, height),) = sizes
+    assert IMAGE_DRAFT_SIZE <= min(width, height) < 1000

@@ -43,3 +43,36 @@ def test_invalid_month(client, library):
 
 def test_empty_library(client):
     assert client.get("/timeline").status_code == 200
+
+
+def test_progress_page_while_dates_are_read(client, tmp_path, monkeypatch):
+    import time
+
+    monkeypatch.setattr("fotoviewer.services.date_warming.BACKGROUND_FROM", 2)
+    for i in range(5):
+        make_photo(tmp_path / f"p{i}.jpg", "2022:03:04 05:06:07")
+
+    html = client.get("/timeline").text
+    assert '<meta http-equiv="refresh" content="2">' in html
+    assert "<progress" in html and "fotoviewer-index-dates" in html
+
+    deadline = time.time() + 10
+    while client.app.state.dates_status["running"]:
+        assert time.time() < deadline
+        time.sleep(0.01)
+    html = client.get("/timeline").text
+    assert "<progress" not in html and "2022" in html
+
+
+def test_year_filter_shows_progress_while_dates_are_read(client, tmp_path, fake_services, monkeypatch):
+    import numpy as np
+
+    monkeypatch.setattr("fotoviewer.services.date_warming.BACKGROUND_FROM", 2)
+    names = [f"p{i}.jpg" for i in range(5)]
+    for name in names:
+        make_photo(tmp_path / name, "2022:03:04 05:06:07")
+    fake_services["image_index"].add_batch("image", names, np.ones((5, 2)))
+
+    assert "<progress" not in client.get("/filter").text  # no year range: dates not needed
+    html = client.get("/filter", params={"year_from": "2022"}).text
+    assert "<progress" in html

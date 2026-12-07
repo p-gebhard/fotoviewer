@@ -105,6 +105,12 @@ def restorer(tmp_path):
 
 
 @pytest.fixture
+def include_hidden():
+    """FOTOVIEWER_INCLUDE_HIDDEN of the test app; override with parametrize."""
+    return False
+
+
+@pytest.fixture
 def language():
     """UI language of the test app; pinned so a local .env cannot change test results.
     Override per test with @pytest.mark.parametrize("language", ["de"])."""
@@ -112,7 +118,7 @@ def language():
 
 
 @pytest.fixture
-def client(tmp_path, fake_services, language, restorer):
+def client(tmp_path, fake_services, language, restorer, include_hidden):
     @asynccontextmanager
     async def fake_lifespan(app):
         app.state.image_processor = fake_services["image_processor"]
@@ -131,7 +137,9 @@ def client(tmp_path, fake_services, language, restorer):
         app.state.reindex_status = {"running": False, "phase": "idle", "error": None}
         yield
 
-    settings = Settings(images_path=str(tmp_path), index_dir=str(tmp_path), language=language)
+    settings = Settings(
+        images_path=str(tmp_path), index_dir=str(tmp_path), language=language, include_hidden=include_hidden
+    )
     app = create_app(settings=settings, lifespan=fake_lifespan)
 
     with TestClient(app) as test_client:

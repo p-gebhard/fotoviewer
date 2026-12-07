@@ -1,9 +1,8 @@
 import argparse
 import os
 
-import torch
-
 from fotoviewer.core.config import Settings
+from fotoviewer.core.device import torch_device
 from fotoviewer.services.date_cache import DATE_CACHE_FILENAME, DateCache
 from fotoviewer.services.image_processor import ImageProcessor
 from fotoviewer.services.indexing.detection_indexer import DetectionIndexer
@@ -19,9 +18,9 @@ def main() -> None:
     args = parser.parse_args()
 
     settings = Settings()
-    device = settings.device or ("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch_device(settings)
 
-    ip = ImageProcessor(settings.embedding_model_name)
+    ip = ImageProcessor(settings.embedding_model_name, device)
     od = ObjectDetector(device, settings.detection_model_name, settings.detection_threshold)
     indexer = DetectionIndexer(od, ip, detection_model_key(od, ip))
     indexer.index_folder(

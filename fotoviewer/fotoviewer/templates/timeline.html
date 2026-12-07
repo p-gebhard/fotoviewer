@@ -2,8 +2,16 @@
 
 {% macro month_name(number) %}{{ t("timeline.month_" ~ number) }}{% endmacro %}
 
+{% block head %}
+    {% if view == "loading" %}<meta http-equiv="refresh" content="2">{% endif %}
+{% endblock %}
+
 {% block content %}
-    {% if view == "overview" %}
+    {% if view == "loading" %}
+      <h2>{{ t("timeline.title") }}</h2>
+      {% include "_dates_progress.html" %}
+
+    {% elif view == "overview" %}
       <h2>{{ t("timeline.title") }}</h2>
       {% if not overview.years and not overview.undated_count %}
         <p class="empty-state">{{ t("timeline.empty") }}</p>

@@ -2,7 +2,6 @@ import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-import torch
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -23,6 +22,7 @@ from fotoviewer.api.routes import (
     websocket,
 )
 from fotoviewer.core.config import Settings
+from fotoviewer.core.device import torch_device
 from fotoviewer.core.i18n import Translator
 from fotoviewer.services import date_warming
 from fotoviewer.services.date_cache import DATE_CACHE_FILENAME, DateCache
@@ -53,9 +53,9 @@ def static_url(name: str) -> str:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings: Settings = app.state.settings
-    device = settings.device or ("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch_device(settings)
 
-    app.state.image_processor = ImageProcessor(settings.embedding_model_name)
+    app.state.image_processor = ImageProcessor(settings.embedding_model_name, device)
     app.state.object_detector = ObjectDetector(device, settings.detection_model_name, settings.detection_threshold)
     app.state.image_index = Index()
     # Start with empty indices on a fresh install; they are built via the CLI or /sources.

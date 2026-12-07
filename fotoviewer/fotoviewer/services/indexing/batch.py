@@ -14,6 +14,14 @@ MANIFEST_VERSION = 1
 ProgressCallback = Callable[[int, int], None]
 
 
+def draft(image: Image.Image, size: int) -> Image.Image:
+    """Lets the JPEG decoder downscale while decoding (to at least size x size, by a
+    power of two), which is several times faster than decoding at full resolution. No-op
+    for other formats."""
+    image.draft("RGB", (size, size))
+    return image
+
+
 def manifest_path(index_file: str) -> str:
     return index_file + ".manifest.json"
 

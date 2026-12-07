@@ -152,6 +152,8 @@
   "person.not_this_person": "Not {name}",
   "js.people.action_failed": "Action failed",
   "js.people.confirm_delete": "Remove the name “{name}” from all faces? The faces themselves are kept.",
+  "dates.reading": "Reading capture dates … {done} of {total} photos",
+  "dates.reading_hint_html": "This happens once for photos whose date has not been read yet (the page reloads automatically). To do it ahead of time, run <code>uv run fotoviewer-index-dates</code>.",
   "timeline.title": "Timeline",
   "timeline.empty": "No photos found.",
   "timeline.photo_count": "{count} photo(s)",

@@ -3,10 +3,13 @@ from typing import Any
 
 import numpy as np
 
-from fotoviewer.services.indexing.batch import ProgressCallback, run_batch_indexing
+from fotoviewer.services.indexing.batch import ProgressCallback, draft, run_batch_indexing
 
 IMAGE_COLLECTION = "image"
 IMAGE_INDEX_FILENAME = "image.npz"
+# JPEGs are decoded at reduced size (at least this many pixels per side) instead of full
+# resolution: the embedding model only sees 224 px, and decoding dominates indexing time.
+IMAGE_DRAFT_SIZE = 448
 
 
 class Indexer:
@@ -28,7 +31,7 @@ class Indexer:
             IMAGE_COLLECTION,
             IMAGE_INDEX_FILENAME,
             "Indexing images",
-            lambda image, rel_path: [(rel_path, self._feature_extractor(image))],
+            lambda image, rel_path: [(rel_path, self._feature_extractor(draft(image, IMAGE_DRAFT_SIZE)))],
             model_key=self._model_key,
             full=full,
             on_progress=on_progress,

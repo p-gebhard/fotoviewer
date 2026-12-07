@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 
+{% block head %}
+    {% if dates_progress %}<meta http-equiv="refresh" content="2">{% endif %}
+{% endblock %}
+
 {% block content %}
     <h2>{{ t("filter.title") }}</h2>
 
@@ -49,7 +53,10 @@
       </div>
     </form>
 
-    {% if selected.individual and not detections_indexed %}
+    {% if dates_progress %}
+      {% set progress = dates_progress %}
+      {% include "_dates_progress.html" %}
+    {% elif selected.individual and not detections_indexed %}
       <p class="empty-state">
         {{ t("filter.needs_detection_index_html") }}
       </p>

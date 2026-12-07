@@ -9,23 +9,28 @@ from fotoviewer.services.gpu import exclusive_gpu
 from fotoviewer.services.image_files import find_image_paths, invalidate, is_excluded
 from fotoviewer.services.image_processor import ImageProcessor
 from fotoviewer.services.indexing.detection_indexer import (
+    DETECTION_DRAFT_SIZE,
     DETECTIONS_COLLECTION,
     DETECTIONS_INDEX_FILENAME,
     DetectionIndexer,
 )
 from fotoviewer.services.indexing.face_indexer import FACES_COLLECTION, FACES_INDEX_FILENAME, FaceIndexer
 from fotoviewer.services.indexing.index import Index
-from fotoviewer.services.indexing.indexer import IMAGE_COLLECTION, IMAGE_INDEX_FILENAME, Indexer
+from fotoviewer.services.indexing.indexer import IMAGE_COLLECTION, IMAGE_DRAFT_SIZE, IMAGE_INDEX_FILENAME, Indexer
 from fotoviewer.services.object_detector.object_detector import ObjectDetector
 
 
 def image_model_key(image_processor: ImageProcessor) -> str:
-    return str(image_processor.model_name)
+    # Includes the decoding size: embeddings of differently decoded photos must not be mixed.
+    return f"{image_processor.model_name}|draft{IMAGE_DRAFT_SIZE}"
 
 
 def detection_model_key(object_detector: ObjectDetector, image_processor: ImageProcessor) -> str:
     # Detection entries depend on the detector, its score threshold and the crop embedding model.
-    return f"{object_detector.model_name}|{object_detector.threshold}|{image_processor.model_name}"
+    return (
+        f"{object_detector.model_name}|{object_detector.threshold}|{image_processor.model_name}"
+        f"|draft{DETECTION_DRAFT_SIZE}"
+    )
 
 
 def warm_date_cache(

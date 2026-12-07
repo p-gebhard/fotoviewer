@@ -762,6 +762,11 @@ button.danger:hover {
 
 /* --- Timeline --- */
 
+.dates-progress {
+    width: 100%;
+    accent-color: var(--color-accent);
+}
+
 .month-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

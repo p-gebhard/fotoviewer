@@ -1,10 +1,13 @@
 from fotoviewer.services.identity import crop_detection
 from fotoviewer.services.image_processor import ImageProcessor
-from fotoviewer.services.indexing.batch import ProgressCallback, run_batch_indexing
+from fotoviewer.services.indexing.batch import ProgressCallback, draft, run_batch_indexing
 from fotoviewer.services.object_detector.object_detector import ObjectDetector
 
 DETECTIONS_COLLECTION = "detections"
 DETECTIONS_INDEX_FILENAME = "detections.npz"
+# RT-DETR works on 640 px; decoding JPEGs at about twice that keeps small objects and the
+# crops for their embeddings detailed enough while saving most of the decoding time.
+DETECTION_DRAFT_SIZE = 1280
 
 
 class DetectionIndexer:
@@ -22,7 +25,7 @@ class DetectionIndexer:
         include_hidden: bool = False,
     ) -> dict:
         def extract(image, rel_path):
-            image = image.convert("RGB")
+            image = draft(image, DETECTION_DRAFT_SIZE).convert("RGB")
             return [
                 (rel_path, self._image_processor.compute_image_features(crop_detection(image, detection["bbox"])))
                 for detection in self._object_detector.detect(image)

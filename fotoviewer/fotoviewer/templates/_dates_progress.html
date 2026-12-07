@@ -1,0 +1,5 @@
+<div class="card">
+  <p>{{ t("dates.reading", done=progress.done, total=progress.total) }}</p>
+  <progress class="dates-progress" max="{{ progress.total }}" value="{{ progress.done }}"></progress>
+  <p class="empty-state">{{ t("dates.reading_hint_html") }}</p>
+</div>

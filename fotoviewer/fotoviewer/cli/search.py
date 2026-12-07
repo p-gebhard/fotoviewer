@@ -4,6 +4,7 @@ from pathlib import Path
 from PIL import Image
 
 from fotoviewer.core.config import Settings
+from fotoviewer.core.device import torch_device
 from fotoviewer.services.image_processor import ImageProcessor
 from fotoviewer.services.indexing.index import Index
 
@@ -14,7 +15,7 @@ def main() -> None:
         raise SystemExit(1)
 
     settings = Settings()
-    ip = ImageProcessor(settings.embedding_model_name)
+    ip = ImageProcessor(settings.embedding_model_name, torch_device(settings))
     index = Index()
     index.load("image", str(Path(settings.index_dir) / "image.npz"))
 

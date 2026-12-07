@@ -49,3 +49,19 @@ def test_compute_text_features_returns_normalized_numpy_array(monkeypatch):
     assert np.allclose(result, [[1.0, 0.0, 0.0]])
     processor.assert_called_once_with(text="a camel", return_tensors="pt", padding="max_length")
     model.get_text_features.assert_called_once()
+
+
+def test_model_and_inputs_are_moved_to_the_device(monkeypatch):
+    model = MagicMock()
+    model.get_image_features.return_value = FakeOutput(torch.tensor([[3.0, 4.0]]))
+    pixel_values = MagicMock()
+    pixel_values.to.return_value = torch.zeros(1, 3, 2, 2)
+    processor = MagicMock(return_value={"pixel_values": pixel_values})
+    monkeypatch.setattr("fotoviewer.services.image_processor.SiglipModel.from_pretrained", lambda name: model)
+    monkeypatch.setattr("fotoviewer.services.image_processor.SiglipProcessor.from_pretrained", lambda name: processor)
+
+    ImageProcessor(device="cuda:7").compute_image_features(object())
+
+    model.to.assert_called_once_with("cuda:7")
+    model.eval.assert_called_once()
+    pixel_values.to.assert_called_once_with("cuda:7")

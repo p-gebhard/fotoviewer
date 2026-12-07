@@ -89,9 +89,16 @@ Via environment variables prefixed with `FOTOVIEWER_` (see [fotoviewer/core/conf
 | `FOTOVIEWER_DETECTION_THRESHOLD` | `0.7` | Minimum score for RT-DETR to report a detection |
 | `FOTOVIEWER_DEVICE` | – (auto) | Force `cuda` or `cpu`; leave empty for automatic detection |
 | `FOTOVIEWER_LANGUAGE` | `en` | UI language: `en` or `de` (see below) |
+| `FOTOVIEWER_INCLUDE_HIDDEN` | `false` | Include hidden files and folders (name starting with `.`) in indexing and display (see below) |
 | `FOTOVIEWER_MODEL_DIR` | `~/.cache/fotoviewer/models` | Weights of the AI restoration tools, downloaded on first use (see [Editing photos](#editing-photos)) |
 
 Additionally `HF_HOME` to put the Hugging Face model cache on a drive with enough space (default is `~/.cache/huggingface`; the models add up to several GB).
+
+## Hidden files and folders
+
+By default, files and folders whose name starts with `.` (e.g. `.private/`, `.DS_Store`-style files) are ignored completely: they are not indexed, not listed anywhere (folders, timeline, search, filter, people, import source), and cannot be opened by URL either — every access goes through one check ([fotoviewer/services/image_files.py](fotoviewer/services/image_files.py)), which also covers paths like `album/../.private/x.jpg` and symlinks into hidden folders. Originals are served by `/images/...` only if they are image files of the library, never other files.
+
+Set `FOTOVIEWER_INCLUDE_HIDDEN=true` to treat hidden files like any other. The duplicates trash `.duplicates/` stays excluded either way. After switching the setting off, entries of hidden files are hidden immediately and removed from the index files on the next indexing run; after switching it on, run the indexers (or "Reindex now") to add them.
 
 ## Language
 
@@ -142,6 +149,12 @@ Names and corrections are stored in `people.json` in the index directory, keyed 
 ## Timeline (`/timeline`)
 
 Shows the library grouped by year and month of the capture date (from the date cache, see below), with a cover photo per month; a month shows its photos by day, with links to the previous and next month. Photos without a capture date are listed separately ([fotoviewer/services/timeline.py](fotoviewer/services/timeline.py)).
+
+The capture date of a photo is read once and cached. Reading it the first time is limited by the disk (roughly 20 ms per photo, i.e. several minutes for 10,000 photos), so if many dates are still missing, the timeline — and `/filter` with a year range — reads them in the background and shows a progress bar until done. To fill the cache ahead of time (every reindex does this as well):
+
+```
+uv run fotoviewer-index-dates
+```
 
 ## Library filter (`/filter`)
 

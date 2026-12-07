@@ -152,6 +152,8 @@
   "person.not_this_person": "Nicht {name}",
   "js.people.action_failed": "Aktion fehlgeschlagen",
   "js.people.confirm_delete": "Den Namen „{name}“ von allen Gesichtern entfernen? Die Gesichter selbst bleiben erhalten.",
+  "dates.reading": "Lese Aufnahmedaten … {done} von {total} Fotos",
+  "dates.reading_hint_html": "Das passiert einmalig für Fotos, deren Datum noch nicht gelesen wurde (die Seite lädt automatisch neu). Vorab geht es mit <code>uv run fotoviewer-index-dates</code>.",
   "timeline.title": "Zeitleiste",
   "timeline.empty": "Keine Fotos gefunden.",
   "timeline.photo_count": "{count} Foto(s)",
