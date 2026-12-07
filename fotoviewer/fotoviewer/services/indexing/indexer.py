@@ -15,7 +15,12 @@ class Indexer:
         self._model_key = model_key
 
     def index_folder(
-        self, images_path: str, output_path: str, full: bool = False, on_progress: ProgressCallback | None = None
+        self,
+        images_path: str,
+        output_path: str,
+        full: bool = False,
+        on_progress: ProgressCallback | None = None,
+        include_hidden: bool = False,
     ) -> dict:
         result = run_batch_indexing(
             images_path,
@@ -27,6 +32,7 @@ class Indexer:
             model_key=self._model_key,
             full=full,
             on_progress=on_progress,
+            include_hidden=include_hidden,
         )
         print(
             f"Image index: {result['entries']} images "

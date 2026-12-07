@@ -11,11 +11,13 @@ THUMBNAIL_DIRNAME = "thumbnails"
 THUMBNAIL_SIZE = 400
 
 
-def get_thumbnail(images_path: str, cache_dir: str, relative_path: str, size: int = THUMBNAIL_SIZE) -> Path:
+def get_thumbnail(
+    images_path: str, cache_dir: str, relative_path: str, size: int = THUMBNAIL_SIZE, include_hidden: bool = False
+) -> Path:
     """Returns the path of a cached JPEG thumbnail (longest side <= size), creating it on
     first access. The cache key includes mtime and size of the original, so a modified
     photo automatically gets a fresh thumbnail. Raises ImageNotFoundError."""
-    full_path = resolve_image_path(images_path, relative_path)
+    full_path = resolve_image_path(images_path, relative_path, include_hidden)
     stat = full_path.stat()
     key = hashlib.sha1(f"{relative_path}|{stat.st_mtime_ns}|{stat.st_size}|{size}".encode()).hexdigest()
 
@@ -40,11 +42,13 @@ FACE_THUMBNAIL_SIZE = 160
 FACE_MARGIN = 0.4
 
 
-def get_face_thumbnail(images_path: str, cache_dir: str, face: str, size: int = FACE_THUMBNAIL_SIZE) -> Path:
+def get_face_thumbnail(
+    images_path: str, cache_dir: str, face: str, size: int = FACE_THUMBNAIL_SIZE, include_hidden: bool = False
+) -> Path:
     """Cached square JPEG crop of a face (see face_recognition.face_id). Raises
     ImageNotFoundError, ValueError for malformed ids."""
     relative_path, (x, y, w, h) = parse_face_id(face)
-    full_path = resolve_image_path(images_path, relative_path)
+    full_path = resolve_image_path(images_path, relative_path, include_hidden)
     stat = full_path.stat()
     key = hashlib.sha1(f"face|{face}|{stat.st_mtime_ns}|{stat.st_size}|{size}".encode()).hexdigest()
 

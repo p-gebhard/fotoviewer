@@ -24,9 +24,15 @@ def main() -> None:
     ip = ImageProcessor(settings.embedding_model_name)
     od = ObjectDetector(device, settings.detection_model_name, settings.detection_threshold)
     indexer = DetectionIndexer(od, ip, detection_model_key(od, ip))
-    indexer.index_folder(settings.images_path, settings.index_dir, full=args.full)
+    indexer.index_folder(
+        settings.images_path, settings.index_dir, full=args.full, include_hidden=settings.include_hidden
+    )
 
-    warm_date_cache(settings.images_path, DateCache(os.path.join(settings.index_dir, DATE_CACHE_FILENAME)))
+    warm_date_cache(
+        settings.images_path,
+        DateCache(os.path.join(settings.index_dir, DATE_CACHE_FILENAME), include_hidden=settings.include_hidden),
+        settings.include_hidden,
+    )
 
 
 if __name__ == "__main__":

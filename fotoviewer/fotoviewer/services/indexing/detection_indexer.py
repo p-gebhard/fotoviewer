@@ -14,7 +14,12 @@ class DetectionIndexer:
         self._model_key = model_key
 
     def index_folder(
-        self, images_path: str, output_path: str, full: bool = False, on_progress: ProgressCallback | None = None
+        self,
+        images_path: str,
+        output_path: str,
+        full: bool = False,
+        on_progress: ProgressCallback | None = None,
+        include_hidden: bool = False,
     ) -> dict:
         def extract(image, rel_path):
             image = image.convert("RGB")
@@ -33,6 +38,7 @@ class DetectionIndexer:
             model_key=self._model_key,
             full=full,
             on_progress=on_progress,
+            include_hidden=include_hidden,
         )
         print(
             f"Detection index: {result['entries']} detections across {result['images']} images "

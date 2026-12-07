@@ -13,7 +13,12 @@ class FaceIndexer:
         self._face_analyzer = face_analyzer
 
     def index_folder(
-        self, images_path: str, output_path: str, full: bool = False, on_progress: ProgressCallback | None = None
+        self,
+        images_path: str,
+        output_path: str,
+        full: bool = False,
+        on_progress: ProgressCallback | None = None,
+        include_hidden: bool = False,
     ) -> dict:
         def extract(image, rel_path):
             return [(rel_path, encode_face(face)) for face in self._face_analyzer.analyze(image)]
@@ -28,6 +33,7 @@ class FaceIndexer:
             model_key=FACE_MODEL_KEY,
             full=full,
             on_progress=on_progress,
+            include_hidden=include_hidden,
         )
         print(
             f"Face index: {result['entries']} faces across {result['images']} images "

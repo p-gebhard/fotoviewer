@@ -7,7 +7,7 @@
     <div class="detail-layout">
       <div class="detail-image-wrap">
         <div id="detection_overlay">
-          <img class="detail_image" id="detail_image" src="/images/{{ metadata.path }}">
+          <img class="detail_image" id="detail_image" src="/images/{{ metadata.path | urlencode }}">
           <canvas id="mask_canvas" class="mask-canvas" hidden></canvas>
         </div>
         <div class="detail-actions">

@@ -1,16 +1,16 @@
 import os
 
-from fotoviewer.services.image_files import IMAGE_EXTENSIONS, find_image_paths, resolve_directory_path
+from fotoviewer.services.image_files import IMAGE_EXTENSIONS, find_image_paths, is_excluded_name, resolve_directory_path
 
 
-def list_folder(images_path: str, relative_path: str) -> dict:
+def list_folder(images_path: str, relative_path: str, include_hidden: bool = False) -> dict:
     relative_path = relative_path.strip("/")
-    full_path = resolve_directory_path(images_path, relative_path)
+    full_path = resolve_directory_path(images_path, relative_path, include_hidden)
 
     folders = []
     images = []
     for entry in sorted(os.listdir(full_path)):
-        if entry.startswith("."):
+        if is_excluded_name(entry, include_hidden):
             continue
         entry_path = full_path / entry
         if entry_path.is_dir():
@@ -19,7 +19,7 @@ def list_folder(images_path: str, relative_path: str) -> dict:
                 {
                     "name": entry,
                     "path": entry_relative_path,
-                    "image_count": len(find_image_paths(str(entry_path))),
+                    "image_count": len(find_image_paths(str(entry_path), include_hidden)),
                 }
             )
         elif os.path.splitext(entry.lower())[-1] in IMAGE_EXTENSIONS:

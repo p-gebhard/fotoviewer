@@ -98,9 +98,12 @@ def test_resolve_or_create_directory_path_blocks_path_traversal(tmp_path):
 def test_invalidate_clears_cached_entry(tmp_path):
     image_files._cache.clear()
     make_image(tmp_path / "a.jpg")
-    find_image_paths(str(tmp_path))
-    assert str(tmp_path) in image_files._cache
+    for include_hidden in (False, True):
+        assert len(find_image_paths(str(tmp_path), include_hidden=include_hidden)) == 1
 
+    make_image(tmp_path / "b.jpg")
+    assert len(find_image_paths(str(tmp_path))) == 1  # still cached
     image_files.invalidate(str(tmp_path))
 
-    assert str(tmp_path) not in image_files._cache
+    for include_hidden in (False, True):
+        assert len(find_image_paths(str(tmp_path), include_hidden=include_hidden)) == 2

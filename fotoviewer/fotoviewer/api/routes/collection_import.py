@@ -33,7 +33,7 @@ def start_import(
 
     dest_relative = "/".join(part for part in [body.destination_folder, body.new_folder_name] if part)
     with not_found_as_http_404("Invalid destination folder"):
-        destination_dir = resolve_or_create_directory_path(settings.images_path, dest_relative)
+        destination_dir = resolve_or_create_directory_path(settings.images_path, dest_relative, settings.include_hidden)
 
     status.clear()
     status.update(running=True, phase="starting", error=None, copy_result=None)
@@ -50,6 +50,7 @@ def start_import(
             date_cache=request.app.state.date_cache,
             gpu_lock=request.app.state.gpu_lock,
             face_analyzer=request.app.state.face_analyzer,
+            include_hidden=settings.include_hidden,
         )
         reload_indices(request.app.state, settings.index_dir)
 

@@ -54,6 +54,7 @@ def run_batch_indexing(
     model_key: str = "",
     full: bool = False,
     on_progress: ProgressCallback | None = None,
+    include_hidden: bool = False,
 ) -> dict:
     """Walks images_path, calls extract(image, rel_path) per photo to get zero or more
     (label, feature) entries, and writes them into a single batch-saved Index collection.
@@ -76,7 +77,7 @@ def run_batch_indexing(
 
     invalidate(images_path)  # always index what is on disk now, not a cached walk
     current_stamps = {}
-    for full_path in find_image_paths(images_path):
+    for full_path in find_image_paths(images_path, include_hidden):
         try:
             current_stamps[os.path.relpath(full_path, images_path)] = _file_stamp(full_path)
         except OSError:

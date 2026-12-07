@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     detection_threshold: float = 0.7
     device: str | None = None
     language: Literal["en", "de"] = "en"
+    # Include files and folders whose name starts with "." in indexing and display.
+    include_hidden: bool = False
     # Weights of the AI restoration models (downloaded on first use).
     model_dir: str = "~/.cache/fotoviewer/models"
 

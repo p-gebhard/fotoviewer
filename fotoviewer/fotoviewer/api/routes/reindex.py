@@ -30,6 +30,7 @@ def start_background_reindex(app, settings: Settings, full: bool = False) -> boo
             date_cache=app.state.date_cache,
             gpu_lock=app.state.gpu_lock,
             face_analyzer=app.state.face_analyzer,
+            include_hidden=settings.include_hidden,
         )
         reload_indices(app.state, settings.index_dir)
 

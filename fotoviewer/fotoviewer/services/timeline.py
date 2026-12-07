@@ -20,10 +20,12 @@ def _parse(value: str | None) -> datetime | None:
         return None
 
 
-def dated_photos(images_path: str, date_cache: DateCache) -> tuple[list[tuple[datetime, str]], list[str]]:
+def dated_photos(
+    images_path: str, date_cache: DateCache, include_hidden: bool = False
+) -> tuple[list[tuple[datetime, str]], list[str]]:
     """Returns ([(capture time, relative path)] sorted by time, [undated paths] sorted)."""
     dated, undated = [], []
-    for full_path in find_image_paths(images_path):
+    for full_path in find_image_paths(images_path, include_hidden):
         relative_path = os.path.relpath(full_path, images_path)
         try:
             taken = _parse(date_cache.get(images_path, relative_path))
@@ -37,10 +39,10 @@ def dated_photos(images_path: str, date_cache: DateCache) -> tuple[list[tuple[da
     return sorted(dated), sorted(undated)
 
 
-def timeline_overview(images_path: str, date_cache: DateCache) -> dict:
+def timeline_overview(images_path: str, date_cache: DateCache, include_hidden: bool = False) -> dict:
     """Years (newest first), each with its months (newest first): photo count and the
     first photo of the month as cover."""
-    dated, undated = dated_photos(images_path, date_cache)
+    dated, undated = dated_photos(images_path, date_cache, include_hidden)
     years = []
     for year, year_photos in groupby(reversed(dated), key=lambda item: item[0].year):
         year_photos = list(year_photos)
@@ -52,9 +54,11 @@ def timeline_overview(images_path: str, date_cache: DateCache) -> dict:
     return {"years": years, "undated_count": len(undated), "total": len(dated) + len(undated)}
 
 
-def photos_of_month(images_path: str, date_cache: DateCache, year: int, month: int) -> list[dict]:
+def photos_of_month(
+    images_path: str, date_cache: DateCache, year: int, month: int, include_hidden: bool = False
+) -> list[dict]:
     """Photos of a month grouped by day (oldest first): [{"day": date, "photos": [path]}]."""
-    dated, _ = dated_photos(images_path, date_cache)
+    dated, _ = dated_photos(images_path, date_cache, include_hidden)
     in_month = [(taken, path) for taken, path in dated if taken.year == year and taken.month == month]
     return [
         {"day": day, "photos": [path for _, path in items]}
@@ -62,8 +66,8 @@ def photos_of_month(images_path: str, date_cache: DateCache, year: int, month: i
     ]
 
 
-def undated_photos(images_path: str, date_cache: DateCache) -> list[str]:
-    return dated_photos(images_path, date_cache)[1]
+def undated_photos(images_path: str, date_cache: DateCache, include_hidden: bool = False) -> list[str]:
+    return dated_photos(images_path, date_cache, include_hidden)[1]
 
 
 def adjacent_months(overview: dict, year: int, month: int) -> tuple[tuple[int, int] | None, tuple[int, int] | None]:

@@ -316,14 +316,16 @@ class PeopleService:
         table = self.table()
         return [table.face(i) for i, p in enumerate(table.paths) if p == path and not table.ignored[i]]
 
-    def ensure_photo_indexed(self, analyzer: FaceAnalyzer, images_path: str, path: str, index_file: str) -> None:
+    def ensure_photo_indexed(
+        self, analyzer: FaceAnalyzer, images_path: str, path: str, index_file: str, include_hidden: bool = False
+    ) -> None:
         """Adds the faces of a photo that is not in the face index yet (e.g. new since the
         last indexing run), so they can be shown and named right away. The next indexing
         run recomputes them anyway. Raises ImageNotFoundError."""
         files, _ = self._index_arrays()
         if path in {str(f) for f in files}:
             return
-        with Image.open(resolve_image_path(images_path, path)) as image:
+        with Image.open(resolve_image_path(images_path, path, include_hidden)) as image:
             faces = analyzer.analyze(image)
         if not faces:
             return

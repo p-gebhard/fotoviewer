@@ -50,7 +50,7 @@ def get_data_overview(
 
     return {
         "images_path": settings.images_path,
-        "total_files_on_disk": len(find_image_paths(settings.images_path)),
+        "total_files_on_disk": len(find_image_paths(settings.images_path, settings.include_hidden)),
         "embedding_model_name": settings.embedding_model_name,
         "detection_model_name": settings.detection_model_name,
         "identity_match_threshold": settings.identity_match_threshold,

@@ -59,7 +59,12 @@ def person_page(request: Request, name: str, people: PeopleService = Depends(get
 def face_thumbnail(id: str, settings: Settings = Depends(get_settings)) -> FileResponse:
     try:
         with not_found_as_http_404("Face not found"):
-            path = get_face_thumbnail(settings.images_path, str(Path(settings.index_dir) / THUMBNAIL_DIRNAME), id)
+            path = get_face_thumbnail(
+                settings.images_path,
+                str(Path(settings.index_dir) / THUMBNAIL_DIRNAME),
+                id,
+                include_hidden=settings.include_hidden,
+            )
     except ValueError:
         raise HTTPException(status_code=404, detail="Face not found") from None
     except OSError:
@@ -82,6 +87,7 @@ def faces_in_photo(
                 settings.images_path,
                 path,
                 str(Path(settings.index_dir) / FACES_INDEX_FILENAME),
+                settings.include_hidden,
             )
     except OSError:
         raise HTTPException(status_code=415, detail="Image could not be read") from None

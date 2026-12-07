@@ -273,10 +273,15 @@ class PhotoEnhancer:
     instead of the original, while EXIF data and file name still come from the original."""
 
     def __init__(
-        self, device: str = "cpu", working_images: WorkingImages | None = None, preview_cache_size: int = 4
+        self,
+        device: str = "cpu",
+        working_images: WorkingImages | None = None,
+        preview_cache_size: int = 4,
+        include_hidden: bool = False,
     ) -> None:
         self.device = device
         self.working_images = working_images
+        self.include_hidden = include_hidden
         self._preview_cache: OrderedDict[tuple, Image.Image] = OrderedDict()
         self._preview_cache_size = preview_cache_size
         self._lock = threading.Lock()
@@ -295,7 +300,7 @@ class PhotoEnhancer:
     def source_path(self, images_path: str, relative_path: str, working_id: str | None = None) -> Path:
         """Path of the pixels to edit: the original or an intermediate image derived from
         it. Raises ImageNotFoundError."""
-        full_path = resolve_image_path(images_path, relative_path)
+        full_path = resolve_image_path(images_path, relative_path, self.include_hidden)
         if not working_id:
             return full_path
         if self.working_images is None:
@@ -348,7 +353,7 @@ class PhotoEnhancer:
         to the original (which is never modified). EXIF data and the color profile are
         kept; the orientation is baked into the pixels. Returns the relative path of the
         new file. Raises ImageNotFoundError."""
-        full_path = resolve_image_path(images_path, relative_path)
+        full_path = resolve_image_path(images_path, relative_path, self.include_hidden)
         pixel_path = self.source_path(images_path, relative_path, working_id)
         target = edited_copy_path(full_path)
 

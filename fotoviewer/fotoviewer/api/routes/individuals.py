@@ -30,7 +30,7 @@ def create_individual(
     individuals_index: Index = Depends(get_individuals_index_from_request),
 ):
     with not_found_as_http_404("Image not found"):
-        full_path = resolve_image_path(settings.images_path, body.path)
+        full_path = resolve_image_path(settings.images_path, body.path, settings.include_hidden)
 
     with Image.open(full_path) as image:
         register_individual(image_processor, individuals_index, image.convert("RGB"), body.bbox, body.name)
@@ -54,7 +54,7 @@ def individual_thumbnail(
         raise HTTPException(status_code=404, detail="No thumbnail available for this entry")
 
     with not_found_as_http_404("Source image not found"):
-        full_path = resolve_image_path(settings.images_path, entry["path"])
+        full_path = resolve_image_path(settings.images_path, entry["path"], settings.include_hidden)
 
     with Image.open(full_path) as image:
         crop = crop_detection(image.convert("RGB"), entry["bbox"])

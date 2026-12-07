@@ -3,7 +3,7 @@ from datetime import datetime
 from pathlib import Path
 
 from fotoviewer.core.i18n import Translator
-from fotoviewer.services.image_files import ImageNotFoundError, resolve_image_path
+from fotoviewer.services.image_files import TRASH_DIRNAME, ImageNotFoundError, resolve_image_path
 
 
 def _write_manifest(trash_root: Path, moved_paths: list[str], timestamp: datetime, t: Translator) -> None:
@@ -17,15 +17,17 @@ def _write_manifest(trash_root: Path, moved_paths: list[str], timestamp: datetim
     (trash_root / "manifest.txt").write_text("\n".join(lines) + "\n")
 
 
-def move_to_trash(images_path: str, relative_paths: list[str], translator: Translator | None = None) -> dict:
+def move_to_trash(
+    images_path: str, relative_paths: list[str], translator: Translator | None = None, include_hidden: bool = False
+) -> dict:
     timestamp = datetime.now()
-    trash_root = Path(images_path) / ".duplicates" / timestamp.strftime("%Y%m%d-%H%M%S")
+    trash_root = Path(images_path) / TRASH_DIRNAME / timestamp.strftime("%Y%m%d-%H%M%S")
 
     moved = []
     failed = []
     for relative_path in relative_paths:
         try:
-            full_path = resolve_image_path(images_path, relative_path)
+            full_path = resolve_image_path(images_path, relative_path, include_hidden)
         except ImageNotFoundError:
             failed.append(relative_path)
             continue

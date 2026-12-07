@@ -10,11 +10,11 @@ from fotoviewer.services.object_detector.object_detector import ObjectDetector
 from fotoviewer.services.reindex import run_indexers
 
 
-def copy_collection(source_path: str, destination_dir: Path) -> dict:
+def copy_collection(source_path: str, destination_dir: Path, include_hidden: bool = False) -> dict:
     if not os.path.isdir(source_path):
         raise ValueError(f"Folder {source_path} does not exist")
 
-    source_files = find_image_paths(source_path)
+    source_files = find_image_paths(source_path, include_hidden)
 
     copied = 0
     skipped = 0
@@ -42,10 +42,11 @@ def run_import(
     date_cache: DateCache | None = None,
     gpu_lock: threading.Lock | None = None,
     face_analyzer=None,
+    include_hidden: bool = False,
 ) -> None:
     try:
         status["phase"] = "copying"
-        status["copy_result"] = copy_collection(source_path, destination_dir)
+        status["copy_result"] = copy_collection(source_path, destination_dir, include_hidden)
 
         invalidate(images_path)
 
@@ -58,6 +59,7 @@ def run_import(
             date_cache=date_cache,
             gpu_lock=gpu_lock,
             face_analyzer=face_analyzer,
+            include_hidden=include_hidden,
         )
 
         status["phase"] = "done"

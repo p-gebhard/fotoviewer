@@ -14,7 +14,9 @@ def main() -> None:
     settings = Settings()
     ip = ImageProcessor(settings.embedding_model_name)
     indexer = Indexer(ip.compute_image_features, image_model_key(ip))
-    indexer.index_folder(settings.images_path, settings.index_dir, full=args.full)
+    indexer.index_folder(
+        settings.images_path, settings.index_dir, full=args.full, include_hidden=settings.include_hidden
+    )
 
 
 if __name__ == "__main__":

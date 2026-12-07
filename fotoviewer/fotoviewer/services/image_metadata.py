@@ -19,8 +19,8 @@ def date_taken_from_exif(image: Image.Image) -> str | None:
     return exif_ifd.get(_DATE_TIME_ORIGINAL) or exif.get(_DATE_TIME_ORIGINAL) or exif.get(_DATE_TIME)
 
 
-def get_image_metadata(images_path: str, relative_path: str) -> dict[str, Any]:
-    full_path = resolve_image_path(images_path, relative_path)
+def get_image_metadata(images_path: str, relative_path: str, include_hidden: bool = False) -> dict[str, Any]:
+    full_path = resolve_image_path(images_path, relative_path, include_hidden)
 
     with Image.open(full_path) as image:
         width, height = image.size

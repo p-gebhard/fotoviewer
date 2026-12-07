@@ -14,8 +14,9 @@ def detect_objects_in_file(
     images_path: str,
     relative_path: str,
     identity_threshold: float,
+    include_hidden: bool = False,
 ) -> dict:
-    full_path = resolve_image_path(images_path, relative_path)
+    full_path = resolve_image_path(images_path, relative_path, include_hidden)
     with Image.open(full_path) as image:
         image = image.convert("RGB")
         detections = object_detector.detect(image)

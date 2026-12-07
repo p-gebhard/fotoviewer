@@ -4,6 +4,7 @@ from fotoviewer.api.errors import not_found_as_http_404
 from fotoviewer.core.config import Settings
 from fotoviewer.services.data_sources import get_data_overview
 from fotoviewer.services.date_cache import DateCache
+from fotoviewer.services.date_warming import dates_being_read
 from fotoviewer.services.duplicates import find_duplicate_groups
 from fotoviewer.services.enhance import PhotoEnhancer
 from fotoviewer.services.folder_browser import list_folder
@@ -72,7 +73,7 @@ def get_people_service_from_request(request: Request) -> PeopleService:
 
 def get_image_metadata_or_404(path: str, settings: Settings = Depends(get_settings)) -> dict:
     with not_found_as_http_404("Image not found"):
-        return get_image_metadata(settings.images_path, path)
+        return get_image_metadata(settings.images_path, path, settings.include_hidden)
 
 
 def get_image_detections_or_404(
@@ -90,12 +91,13 @@ def get_image_detections_or_404(
             settings.images_path,
             path,
             settings.identity_match_threshold,
+            settings.include_hidden,
         )
 
 
 def get_folder_listing_or_404(path: str = "", settings: Settings = Depends(get_settings)) -> dict:
     with not_found_as_http_404("Folder not found"):
-        return list_folder(settings.images_path, path)
+        return list_folder(settings.images_path, path, settings.include_hidden)
 
 
 def get_folder_options_dependency(
@@ -136,6 +138,7 @@ def get_individuals_overview_dependency(
 
 
 def get_library_filter_dependency(
+    request: Request,
     folder: str = "",
     individual: str = "",
     person: str = "",
@@ -151,23 +154,37 @@ def get_library_filter_dependency(
     parsed_year_from = int(year_from) if year_from.strip().isdigit() else None
     parsed_year_to = int(year_to) if year_to.strip().isdigit() else None
 
-    files = filter_library(
-        image_index,
-        individuals_index,
-        detections_index,
-        settings.images_path,
-        settings.identity_match_threshold,
-        folder=folder or None,
-        individual=individual or None,
-        year_from=parsed_year_from,
-        year_to=parsed_year_to,
-        date_cache=date_cache,
-        person=person or None,
-        people_service=people_service,
+    # A year range needs the capture date of every indexed photo; read them in the
+    # background first if many are missing, instead of blocking the request for minutes.
+    dates_progress = None
+    if parsed_year_from is not None or parsed_year_to is not None:
+        indexed = [str(f) for f in image_index.files("image")] if image_index.exists("image") else []
+        dates_progress = dates_being_read(
+            date_cache, settings.images_path, indexed, request.app.state.dates_status, request.app.state.dates_lock
+        )
+
+    files = (
+        []
+        if dates_progress
+        else filter_library(
+            image_index,
+            individuals_index,
+            detections_index,
+            settings.images_path,
+            settings.identity_match_threshold,
+            folder=folder or None,
+            individual=individual or None,
+            year_from=parsed_year_from,
+            year_to=parsed_year_to,
+            date_cache=date_cache,
+            person=person or None,
+            people_service=people_service,
+        )
     )
 
     return {
         "files": files,
+        "dates_progress": dates_progress,
         "folder_options": list_folder_options(image_index),
         "individual_options": [group["name"] for group in list_individuals(settings.index_dir, individuals_index)],
         "person_options": people_service.store.person_names(),

@@ -12,6 +12,7 @@ from fotoviewer.api.routes import (
     detection,
     duplicates,
     enhance,
+    images,
     individuals,
     metadata,
     pages,
@@ -23,6 +24,7 @@ from fotoviewer.api.routes import (
 )
 from fotoviewer.core.config import Settings
 from fotoviewer.core.i18n import Translator
+from fotoviewer.services import date_warming
 from fotoviewer.services.date_cache import DATE_CACHE_FILENAME, DateCache
 from fotoviewer.services.enhance import PhotoEnhancer
 from fotoviewer.services.face_recognition import FaceAnalyzer
@@ -31,8 +33,10 @@ from fotoviewer.services.image_processor import ImageProcessor
 from fotoviewer.services.indexing.detection_indexer import DETECTIONS_COLLECTION
 from fotoviewer.services.indexing.face_indexer import FACES_COLLECTION, FACES_INDEX_FILENAME
 from fotoviewer.services.indexing.index import Index
+from fotoviewer.services.indexing.indexer import IMAGE_COLLECTION
 from fotoviewer.services.object_detector.object_detector import ObjectDetector
 from fotoviewer.services.people import PEOPLE_FILENAME, PeopleService, PeopleStore
+from fotoviewer.services.reindex import hide_excluded_entries
 from fotoviewer.services.restoration import Restorer
 from fotoviewer.services.working_images import WORKING_DIRNAME, WorkingImages
 
@@ -68,7 +72,7 @@ async def lifespan(app: FastAPI):
 
     working_images = WorkingImages(str(Path(settings.index_dir) / WORKING_DIRNAME))
     working_images.cleanup()
-    app.state.photo_enhancer = PhotoEnhancer(device, working_images)
+    app.state.photo_enhancer = PhotoEnhancer(device, working_images, include_hidden=settings.include_hidden)
     app.state.restorer = Restorer(device, settings.model_dir)
     app.state.faces_index = Index()
     app.state.faces_index.load_or_create(FACES_COLLECTION, str(Path(settings.index_dir) / FACES_INDEX_FILENAME))
@@ -78,7 +82,15 @@ async def lifespan(app: FastAPI):
         app.state.faces_index, app.state.people_store, settings.face_match_threshold
     )
 
-    app.state.date_cache = DateCache(str(Path(settings.index_dir) / DATE_CACHE_FILENAME))
+    app.state.date_cache = DateCache(
+        str(Path(settings.index_dir) / DATE_CACHE_FILENAME), include_hidden=settings.include_hidden
+    )
+    for index, collection in (
+        (app.state.image_index, IMAGE_COLLECTION),
+        (app.state.detections_index, DETECTIONS_COLLECTION),
+        (app.state.faces_index, FACES_COLLECTION),
+    ):
+        hide_excluded_entries(index, collection, settings.include_hidden)
 
     app.state.import_status = {"running": False, "phase": "idle", "error": None, "copy_result": None}
     app.state.reindex_status = {"running": False, "phase": "idle", "error": None}
@@ -94,6 +106,8 @@ def create_app(settings: Settings | None = None, lifespan=lifespan) -> FastAPI:
     # Only one AI restoration job at a time — they need a lot of GPU memory.
     app.state.restore_status = {"running": False, "phase": "idle", "error": None, "result": None}
     app.state.restore_lock = threading.Lock()
+    app.state.dates_status = date_warming.new_status()
+    app.state.dates_lock = threading.Lock()
     # Shared by indexing, import and AI restoration jobs so they don't compete for GPU memory.
     app.state.gpu_lock = threading.Lock()
     app.state.templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -105,7 +119,6 @@ def create_app(settings: Settings | None = None, lifespan=lifespan) -> FastAPI:
     )
 
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
-    app.mount("/images", StaticFiles(directory=settings.images_path), name="images")
 
     app.include_router(pages.router)
     app.include_router(metadata.router)
@@ -115,6 +128,7 @@ def create_app(settings: Settings | None = None, lifespan=lifespan) -> FastAPI:
     app.include_router(collection_import.router)
     app.include_router(reindex.router)
     app.include_router(thumbnails.router)
+    app.include_router(images.router)
     app.include_router(enhance.router)
     app.include_router(people.router)
     app.include_router(timeline.router)

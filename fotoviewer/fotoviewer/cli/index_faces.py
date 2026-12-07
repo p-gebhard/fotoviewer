@@ -13,7 +13,9 @@ def main() -> None:
     args = parser.parse_args()
 
     settings = Settings()
-    FaceIndexer(FaceAnalyzer(settings.model_dir)).index_folder(settings.images_path, settings.index_dir, full=args.full)
+    FaceIndexer(FaceAnalyzer(settings.model_dir)).index_folder(
+        settings.images_path, settings.index_dir, full=args.full, include_hidden=settings.include_hidden
+    )
 
 
 if __name__ == "__main__":
