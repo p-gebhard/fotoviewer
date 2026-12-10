@@ -234,3 +234,7 @@ On the image detail page, a detected box can be given a name (e.g. "Rex" instead
 ### Object detection is limited to 91 COCO classes
 
 RT-DETR only recognizes the fixed COCO categories (e.g. `person`, `dog`, `horse`). Objects outside this list (e.g. camels) are assigned to the closest known class instead of being named correctly.
+
+## Development
+
+Large parts of this project were written with the help of the AI coding assistant [Claude Code](https://www.anthropic.com/claude-code) (Anthropic). The author decided on the features and design, reviewed the changes and tested them; the code is covered by the test suite described in [Tests and code style](#tests-and-code-style). Individual commits are not marked as AI-assisted.
