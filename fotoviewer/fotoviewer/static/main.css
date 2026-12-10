@@ -811,6 +811,53 @@ button.danger:hover {
     flex: 1 1 100%;
 }
 
+/* --- Dates and ages --- */
+
+.date-note {
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.date-note.warning {
+    color: var(--color-danger);
+}
+
+.birth-date {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.5rem 1rem;
+}
+
+.birth-date label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.9rem;
+}
+
+.birth-date input {
+    font: inherit;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.birth-date .empty-state {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+.age-group-title {
+    margin: 1.25rem 0 0.25rem;
+    font-size: 0.95rem;
+}
+
 /* --- Timeline --- */
 
 .dates-progress {

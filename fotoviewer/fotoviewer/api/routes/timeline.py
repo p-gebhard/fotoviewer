@@ -25,7 +25,7 @@ def timeline(
     """Overview of years and months; with year+month the photos of that month by day;
     with undated=true the photos without capture date. While the capture dates of many
     photos still have to be read, a progress page is shown instead."""
-    if month is not None and not 1 <= month <= 12:
+    if month is not None and not 0 <= month <= 12:  # 0 = unknown month (date known only to the year)
         raise HTTPException(status_code=404, detail="Month not found")
 
     images_path, include_hidden = settings.images_path, settings.include_hidden

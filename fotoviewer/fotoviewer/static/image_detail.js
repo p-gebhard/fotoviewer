@@ -101,9 +101,13 @@ async function show_faces() {
       place_box(box, face.box, img);
       const label = document.createElement("span");
       label.className = "bbox-label";
-      label.textContent = face.name
+      let text = face.name
         ? (face.source === "recognized" ? `${face.name} (${Math.round(face.score * 100)}%)` : face.name)
         : "?";
+      if (face.age) {
+        text += " · " + format_age(face.age);
+      }
+      label.textContent = text;
       box.appendChild(label);
       box.addEventListener("click", () => name_face(face));
       overlay.appendChild(box);
@@ -113,6 +117,22 @@ async function show_faces() {
   } finally {
     btn.disabled = false;
   }
+}
+
+// Age like "1 y 4 m" / "ca. 6 y"; months are shown up to the age of 3.
+function format_age(age) {
+  if (age.before_birth) {
+    return t("js.age.before_birth");
+  }
+  let text;
+  if (age.years === 0) {
+    text = t("js.age.months", {months: age.months});
+  } else if (age.years < 3) {
+    text = t("js.age.years_months", {years: age.years, months: age.months});
+  } else {
+    text = t("js.age.years", {years: age.years});
+  }
+  return age.approx ? t("js.age.approx", {age: text}) : text;
 }
 
 async function name_face(face) {

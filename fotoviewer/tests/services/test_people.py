@@ -200,3 +200,22 @@ def test_people_json_is_plain_readable_json(tmp_path):
     store = PeopleStore(str(tmp_path / "people.json"))
     store.assign([ID[0]], "Zoë")
     assert json.loads((tmp_path / "people.json").read_text(encoding="utf-8"))["names"] == {ID[0]: "Zoë"}
+
+
+def test_non_human_faces_are_not_recognized_or_suggested_unless_named():
+    dog = _variant(ANNA)  # looks like Anna to face recognition ...
+    index = Index()
+    index.create(FACES_COLLECTION)
+    rows = [encode_face(DetectedFace(box, emb)) for _, box, emb in FACES]
+    rows.append(encode_face(DetectedFace((0, 0, 50, 50), dog, human=0.0)))  # ... but is a dog
+    index.add_batch(FACES_COLLECTION, [p for p, _, _ in FACES] + ["dog.jpg"], np.vstack(rows))
+    service = PeopleService(index, PeopleStore(), 0.4, human_threshold=0.05)
+    service.store.assign([ID[0]], "Anna")
+
+    assert "dog.jpg" not in service.photos_of_person("Anna")
+    assert service.faces_in_photo("dog.jpg") == []
+    assert all(face_id("dog.jpg", (0, 0, 50, 50)) not in s["face_ids"] for s in service.suggestions())
+
+    # Explicitly named by the user: then it counts.
+    service.store.assign([face_id("dog.jpg", (0, 0, 50, 50))], "Rex")
+    assert service.photos_of_person("Rex") == ["dog.jpg"]

@@ -11,14 +11,42 @@
       </div>
     </div>
 
-    <h3 class="section-title">{{ t("person.photos", count=photos | length) }}</h3>
-    <div class="results-grid">
-      {% for photo in photos %}
-        <a href="/image?path={{ photo | urlencode }}">
-          <img class="simimg" src="/thumbnails?path={{ photo | urlencode }}" loading="lazy" alt="">
-        </a>
-      {% endfor %}
+    <div class="card birth-date" id="birth_date_form">
+      <label>
+        {{ t("person.birth_date") }}
+        <input type="text" id="birth_date" value="{{ birth_date }}" placeholder="{{ t('person.birth_date_placeholder') }}" maxlength="10">
+      </label>
+      <button type="button" id="birth_date_save">{{ t("person.birth_date_save") }}</button>
+      <p class="empty-state">{{ t("person.birth_date_hint") }}</p>
     </div>
+
+    <h3 class="section-title">{{ t("person.photos", count=photos | length) }}</h3>
+    {% if age_groups %}
+      {% for group in age_groups %}
+        <h4 class="age-group-title">
+          {% if group.group == "before_birth" %}{{ t("person.age_before_birth") }}
+          {% elif group.group == "unknown" %}{{ t("person.age_unknown") }}
+          {% elif group.group == 0 %}{{ t("person.age_under_one") }}
+          {% else %}{{ t("person.age_years", years=group.group) }}{% endif %}
+          <span class="person-count">{{ t("people.photo_count", count=group.photos | length) }}{% if group.approx %} · {{ t("person.age_approx") }}{% endif %}</span>
+        </h4>
+        <div class="results-grid">
+          {% for photo in group.photos %}
+            <a href="/image?path={{ photo | urlencode }}">
+              <img class="simimg" src="/thumbnails?path={{ photo | urlencode }}" loading="lazy" alt="">
+            </a>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="results-grid">
+        {% for photo in photos %}
+          <a href="/image?path={{ photo | urlencode }}">
+            <img class="simimg" src="/thumbnails?path={{ photo | urlencode }}" loading="lazy" alt="">
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
 
     <h3 class="section-title">{{ t("person.faces", count=faces | length) }}</h3>
     <p class="empty-state">{{ t("person.faces_hint") }}</p>

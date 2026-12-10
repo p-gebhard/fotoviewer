@@ -90,7 +90,9 @@ class FakeFaceAnalyzer:
         color = np.array(image.resize((1, 1)).getpixel((0, 0)), dtype=np.float32)
         rng = np.random.default_rng(int(color[0]) * 65536 + int(color[1]) * 256 + int(color[2]))
         embedding = rng.normal(size=128).astype(np.float32)
-        return [DetectedFace(box=(20, 30, 50, 60), embedding=embedding / np.linalg.norm(embedding))]
+        # Mostly green photos show "a dog's face": detected, but not human.
+        human = 0.0 if color[1] > 2 * max(color[0], color[2], 1) else 1.0
+        return [DetectedFace(box=(20, 30, 50, 60), embedding=embedding / np.linalg.norm(embedding), human=human)]
 
 
 def fake_model_loader(weights_path, device):

@@ -15,6 +15,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageOps
 
+from fotoviewer.services.face_check import face_crop
 from fotoviewer.services.restoration.tools import SFACE_WEIGHTS, YUNET_WEIGHTS, WeightFile, download_weights
 
 EMBEDDING_SIZE = 128
@@ -25,13 +26,15 @@ DETECTION_SCORE = 0.8
 # Faces narrower than this (in pixels of the analysis copy) are too small to recognize.
 MIN_FACE_SIZE = 40
 # Identifies the models and preprocessing; a change makes the face index rebuild itself.
-FACE_MODEL_KEY = f"{YUNET_WEIGHTS.filename}|{SFACE_WEIGHTS.filename}|{ANALYSIS_MAX_SIDE}|{MIN_FACE_SIZE}|v1"
+# v2: each face also stores whether it is a human face (see face_check).
+FACE_MODEL_KEY = f"{YUNET_WEIGHTS.filename}|{SFACE_WEIGHTS.filename}|{ANALYSIS_MAX_SIDE}|{MIN_FACE_SIZE}|v2"
 
 
 @dataclass(frozen=True)
 class DetectedFace:
     box: tuple[int, int, int, int]  # x, y, width, height in pixels of the upright photo
     embedding: np.ndarray  # (128,), L2-normalized
+    human: float = 1.0  # 0 (animal) .. 1 (human face), see face_check
 
 
 def face_id(relative_path: str, box: tuple[int, int, int, int]) -> str:
@@ -51,15 +54,32 @@ def parse_face_id(value: str) -> tuple[str, tuple[int, int, int, int]]:
 
 
 def encode_face(face: DetectedFace) -> np.ndarray:
-    """Index row of a face: the embedding followed by its box (the index stores one
-    feature row per entry, labeled with the photo path)."""
-    return np.concatenate([face.embedding, np.array(face.box, dtype=np.float32)]).astype(np.float32)[None]
+    """Index row of a face: the embedding, its box and its human score (the index stores
+    one feature row per entry, labeled with the photo path)."""
+    return np.concatenate(
+        [face.embedding, np.array(face.box, dtype=np.float32), np.array([face.human], dtype=np.float32)]
+    ).astype(np.float32)[None]
+
+
+def _rows(rows: np.ndarray) -> np.ndarray:
+    rows = np.asarray(rows, dtype=np.float32)
+    # Rows of indices built before the human score existed have 132 values.
+    width = rows.shape[-1] if rows.ndim == 2 and rows.size else EMBEDDING_SIZE + 5
+    return rows.reshape(-1, width)
 
 
 def decode_faces(rows: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Splits index rows into (embeddings (N, 128), boxes (N, 4) int)."""
-    rows = np.asarray(rows, dtype=np.float32).reshape(-1, EMBEDDING_SIZE + 4)
-    return rows[:, :EMBEDDING_SIZE], rows[:, EMBEDDING_SIZE:].round().astype(int)
+    rows = _rows(rows)
+    return rows[:, :EMBEDDING_SIZE], rows[:, EMBEDDING_SIZE : EMBEDDING_SIZE + 4].round().astype(int)
+
+
+def decode_human_scores(rows: np.ndarray) -> np.ndarray:
+    """Human score per index row (N,); 1.0 for rows of older indices without it."""
+    rows = _rows(rows)
+    if rows.shape[1] <= EMBEDDING_SIZE + 4:
+        return np.ones(len(rows), dtype=np.float32)
+    return rows[:, EMBEDDING_SIZE + 4]
 
 
 def load_upright(image: Image.Image, max_side: int = ANALYSIS_MAX_SIDE) -> tuple[Image.Image, float]:
@@ -78,9 +98,11 @@ class FaceAnalyzer:
     """Detects faces and computes their embeddings. Weights are downloaded into model_dir
     on first use."""
 
-    def __init__(self, model_dir: str, downloader=download_weights) -> None:
+    def __init__(self, model_dir: str, downloader=download_weights, face_checker=None) -> None:
         self._model_dir = Path(model_dir)
         self._downloader = downloader
+        # Optional FaceChecker: scores whether each face is human (else all count as human).
+        self._face_checker = face_checker
         self._recognizer = None
         self._lock = threading.Lock()
 
@@ -115,6 +137,13 @@ class FaceAnalyzer:
             x, y, w, h = (round(float(v) / scale) for v in row[:4])
             box = (max(0, x), max(0, y), w, h)
             faces.append(DetectedFace(box=box, embedding=embedding))
+        if faces and self._face_checker is not None:
+            image = Image.fromarray(rgb)
+            crops = [face_crop(image, tuple(v * scale for v in face.box)) for face in faces]
+            faces = [
+                DetectedFace(face.box, face.embedding, score)
+                for face, score in zip(faces, self._face_checker.human_scores(crops), strict=True)
+            ]
         return faces
 
     def analyze(self, image: Image.Image) -> list[DetectedFace]:

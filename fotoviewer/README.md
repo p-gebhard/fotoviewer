@@ -85,6 +85,7 @@ Via environment variables prefixed with `FOTOVIEWER_` (see [fotoviewer/core/conf
 | `FOTOVIEWER_DETECTION_MODEL_NAME` | `PekingU/rtdetr_r50vd` | Model for object detection |
 | `FOTOVIEWER_IDENTITY_MATCH_THRESHOLD` | `0.75` | Threshold for recognizing individuals (see limitations below) |
 | `FOTOVIEWER_TAG_THRESHOLD` | `0.01` | Probability from which a photo gets an automatic tag (see [Library filter](#library-filter-filter)) |
+| `FOTOVIEWER_FACE_HUMAN_THRESHOLD` | `0.05` | Faces whose crop looks less human than this (0–1) are treated as animals and ignored on `/people` |
 | `FOTOVIEWER_FACE_MATCH_THRESHOLD` | `0.4` | Similarity from which an unnamed face is recognized as a named person on `/people` |
 | `FOTOVIEWER_DUPLICATE_MATCH_THRESHOLD` | `0.95` | Threshold for duplicate detection on `/duplicates` |
 | `FOTOVIEWER_DETECTION_THRESHOLD` | `0.7` | Minimum score for RT-DETR to report a detection |
@@ -140,12 +141,18 @@ uv run fotoviewer-index-faces
 It runs on the CPU (about 15 minutes per 10,000 photos, faster if the GPU is busy otherwise) and is incremental like the other indices; the models (40 MB) are downloaded on first use.
 
 - **Who is this?** Faces nobody has named yet are grouped into suggestions of the same person. Entering a name names the whole group; giving two groups the same name merges them. Groups of strangers can be ignored.
+- **Animals:** The face detector also finds dog and cat faces, whose recognition embeddings can happen to resemble a person. While indexing, SigLIP2 checks each face crop ("a human face" vs. a dog's/cat's face, an animal or a statue, [fotoviewer/services/face_check.py](fotoviewer/services/face_check.py)); faces scoring below `FOTOVIEWER_FACE_HUMAN_THRESHOLD` are not recognized, suggested or shown, unless you named them yourself. On a real library, dog and cat faces scored 0.00 and human faces — even with a pet cuddled into the crop — 0.09 or more. Face indices built before this check treat all faces as human until the next face indexing run (which rebuilds the face index once).
 - **Recognition:** Every unnamed face is compared with all named faces; if the most similar one reaches `FOTOVIEWER_FACE_MATCH_THRESHOLD`, the face is recognized as that person. Naming a single face is often enough to find the person on many other photos.
 - **Corrections:** On a person's page, automatically recognized faces have a dashed border; × marks a face as "not this person" so it is never recognized as them again. People can be renamed, or their name removed from all faces.
 - **Detail page:** "Show people" draws the faces of a photo (also of photos not indexed yet); clicking a face names it.
 - **Filter:** `/filter` can filter by person.
+- **Ages:** A person's page has an optional birth date (year, month or day). It shows the person's age on the detail page (e.g. "1 y 4 mo", "approx." if a date is imprecise), groups their photos by age ("under 1 year", "2 years", …, "before birth") and enables the age range on `/filter` (e.g. person Lea, age 0–1 for her baby photos). Birth dates are stored only in `people.json` ([fotoviewer/services/ages.py](fotoviewer/services/ages.py)).
 
 Names and corrections are stored in `people.json` in the index directory, keyed by photo and face position — they survive reindexing as long as the photo is unchanged ([fotoviewer/services/people.py](fotoviewer/services/people.py)).
+
+## Capture dates
+
+When a photo was taken is determined from, in this order: the EXIF capture date, a date in the file name (e.g. `IMG_20260630_142530.jpg`), or a date in the innermost folder name that has one (`2007.08.19 Canyoning`, `2022.05 Sizilien`, `2013 Peru` — day, month or year). Each date has a reliability: an EXIF date is *high* unless it contradicts the folder's year by more than a year (camera clock wrong, or filed in another year's folder) — it is then kept but marked *low*, and the detail page shows the conflict; dates from names are *medium* ([fotoviewer/services/capture_dates.py](fotoviewer/services/capture_dates.py)). The timeline, the year filter and ages use these dates; photos known only to the year or month appear under "unknown month"/"unknown day" in the timeline.
 
 ## Timeline (`/timeline`)
 

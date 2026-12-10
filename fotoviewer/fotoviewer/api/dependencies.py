@@ -2,6 +2,7 @@ from fastapi import Depends, Request, WebSocket
 
 from fotoviewer.api.errors import not_found_as_http_404
 from fotoviewer.core.config import Settings
+from fotoviewer.services.ages import filter_by_age
 from fotoviewer.services.data_sources import get_data_overview
 from fotoviewer.services.date_cache import DateCache
 from fotoviewer.services.date_warming import dates_being_read
@@ -152,6 +153,8 @@ def get_library_filter_dependency(
     q: str = "",
     year_from: str = "",
     year_to: str = "",
+    age_from: str = "",
+    age_to: str = "",
     settings: Settings = Depends(get_settings),
     image_index: Index = Depends(get_image_index_from_request),
     individuals_index: Index = Depends(get_individuals_index_from_request),
@@ -193,6 +196,14 @@ def get_library_filter_dependency(
             tag_service=tag_service,
         )
     )
+    # Age of the selected person on the photo (needs the person's birth date).
+    parsed_age_from = int(age_from) if age_from.strip().isdigit() else None
+    parsed_age_to = int(age_to) if age_to.strip().isdigit() else None
+    age_active = parsed_age_from is not None or parsed_age_to is not None
+    birth = people_service.store.birth_date(person) if person else None
+    if age_active and birth and not dates_progress:
+        files = filter_by_age(files, birth, date_cache, settings.images_path, parsed_age_from, parsed_age_to)
+
     # Combined search: the filters narrow the photos down, the text ranks what is left.
     query = q.strip()
     if query and files:
@@ -216,5 +227,9 @@ def get_library_filter_dependency(
             "q": query,
             "year_from": year_from,
             "year_to": year_to,
+            "age_from": age_from,
+            "age_to": age_to,
         },
+        # An age range without a person, or for a person without birth date, is ignored.
+        "age_ignored": age_active and not birth,
     }

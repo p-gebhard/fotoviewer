@@ -1,6 +1,6 @@
-from datetime import datetime
 from pathlib import Path
 
+from fotoviewer.services.capture_dates import capture_date
 from fotoviewer.services.date_cache import DateCache
 from fotoviewer.services.identity import identify_embedding
 from fotoviewer.services.image_files import ImageNotFoundError
@@ -32,16 +32,11 @@ def _matched_individuals(detections_index: Index, individuals_index: Index, name
 
 def _year_of(date_cache: DateCache, images_path: str, file_path: str) -> int | None:
     try:
-        date_taken = date_cache.get(images_path, file_path)
+        taken = capture_date(date_cache, images_path, file_path)
     except ImageNotFoundError:
         # Index may reference a file that has since been moved or deleted on disk.
         return None
-    if not date_taken:
-        return None
-    try:
-        return datetime.strptime(date_taken, "%Y:%m:%d %H:%M:%S").year
-    except ValueError:
-        return None
+    return taken.taken.year if taken else None
 
 
 def _in_year_range(

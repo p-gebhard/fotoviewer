@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     identity_match_threshold: float = 0.75
     # Cosine similarity (SFace) from which an unnamed face is recognized as a named person.
     face_match_threshold: float = 0.4
+    # Faces whose crop looks less human than this (0..1, SigLIP2) count as animals etc. and
+    # are not recognized or suggested — the face detector also finds dog and cat faces.
+    face_human_threshold: float = 0.05
     # Probability (SigLIP2) from which a photo gets an automatic tag such as "beach".
     tag_threshold: float = 0.01
     duplicate_match_threshold: float = 0.95

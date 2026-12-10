@@ -11,6 +11,8 @@ from fotoviewer.api.dependencies import (
     get_individuals_overview_dependency,
     get_library_filter_dependency,
 )
+from fotoviewer.services.capture_dates import capture_date
+from fotoviewer.services.image_files import ImageNotFoundError
 from fotoviewer.services.indexing.index import Index
 from fotoviewer.services.restoration import MAX_OUTPUT_MEGAPIXELS
 
@@ -25,6 +27,14 @@ def index(request: Request, image_index: Index = Depends(get_image_index_from_re
     )
 
 
+def _capture_or_none(request: Request, path: str):
+    settings = request.app.state.settings
+    try:
+        return capture_date(request.app.state.date_cache, settings.images_path, path)
+    except ImageNotFoundError:
+        return None
+
+
 @router.get("/image", response_class=HTMLResponse)
 def image_detail(request: Request, metadata: dict = Depends(get_image_metadata_or_404)):
     return request.app.state.templates.TemplateResponse(
@@ -33,6 +43,7 @@ def image_detail(request: Request, metadata: dict = Depends(get_image_metadata_o
         {
             "metadata": metadata,
             "tags": request.app.state.tag_service.tags_of(metadata["path"]),
+            "capture": _capture_or_none(request, metadata["path"]),
             "restoration_tools": request.app.state.restorer.tool_overview(),
             "max_output_megapixels": MAX_OUTPUT_MEGAPIXELS,
         },

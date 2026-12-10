@@ -125,3 +125,12 @@ def test_pages_render_in_both_languages(client, photos, language):
     assert client.get("/people").status_code == 200
     html = client.get("/image", params={"path": "a.jpg"}).text
     assert ("Show people" if language == "en" else "Personen zeigen") in html
+
+
+def test_dog_faces_are_not_shown_or_named(client, tmp_path, photos):
+    Image.new("RGB", (200, 200), (0, 180, 0)).save(tmp_path / "dog.jpg")  # FakeFaceAnalyzer: green = dog face
+    index_faces(client, photos)
+    client.post("/api/faces/assign", json={"face_ids": [fid("a.jpg")], "name": "Anna"})
+
+    assert client.get("/api/images/faces", params={"path": "dog.jpg"}).json()["faces"] == []
+    assert "dog.jpg" not in client.get("/person", params={"name": "Anna"}).text

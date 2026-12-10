@@ -50,3 +50,24 @@ def test_adjacent_months(tmp_path):
     overview = timeline_overview(library(tmp_path), DateCache())
     assert adjacent_months(overview, 2023, 5) == (None, (2024, 12))
     assert adjacent_months(overview, 2024, 12) == ((2023, 5), None)
+
+
+def test_dates_from_names_fill_unknown_month_and_day(tmp_path):
+    make_photo(tmp_path / "2007.08.19 Canyoning" / "290.jpg")
+    make_photo(tmp_path / "2007 Sommer" / "x.jpg")
+    make_photo(tmp_path / "2007.08 Urlaub" / "y.jpg")
+    make_photo(tmp_path / "misc" / "z.jpg")
+
+    overview = timeline_overview(str(tmp_path), DateCache())
+    (year,) = overview["years"]
+    assert year["year"] == 2007 and year["count"] == 3
+    assert [m["month"] for m in year["months"]] == [8, 0]  # unknown month last
+    assert overview["undated_count"] == 1
+
+    days = photos_of_month(str(tmp_path), DateCache(), 2007, 8)
+    assert days == [
+        {"day": date(2007, 8, 19), "photos": ["2007.08.19 Canyoning/290.jpg"]},
+        {"day": None, "photos": ["2007.08 Urlaub/y.jpg"]},
+    ]
+    assert photos_of_month(str(tmp_path), DateCache(), 2007, 0) == [{"day": None, "photos": ["2007 Sommer/x.jpg"]}]
+    assert adjacent_months(overview, 2007, 8) == (None, (2007, 0))

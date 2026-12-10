@@ -86,6 +86,19 @@ if (personActions) {
       });
   });
 
+  const birthInput = document.getElementById("birth_date");
+  document.getElementById("birth_date_save").addEventListener("click", event => {
+    const value = birthInput.value.trim();
+    if (value && !/^\d{4}(-\d{1,2}(-\d{1,2})?)?$/.test(value)) {
+      alert(t("js.people.invalid_birth_date"));
+      birthInput.focus();
+      return;
+    }
+    run_and_reload(event.currentTarget, () =>
+      post_json(personUrl + "/birth-date", {birth_date: value || null}, "PUT")
+    );
+  });
+
   document.querySelectorAll(".face-tile").forEach(tile => {
     tile.querySelector(".face-reject").addEventListener("click", event => {
       const button = event.currentTarget;

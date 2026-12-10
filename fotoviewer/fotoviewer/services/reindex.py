@@ -71,13 +71,15 @@ def run_indexers(
             object_detector, image_processor, detection_model_key(object_detector, image_processor)
         ).index_folder(images_path, index_dir, full=full, on_progress=on_progress, include_hidden=include_hidden)
 
-    # Faces and capture dates need no GPU (face models run on the CPU via OpenCV).
-    if face_analyzer is not None:
-        status["phase"] = "indexing_faces"
-        FaceIndexer(face_analyzer).index_folder(
-            images_path, index_dir, full=full, on_progress=on_progress, include_hidden=include_hidden
-        )
+        # Face detection/recognition run on the CPU, the check whether a face is human
+        # (SigLIP2) on the GPU.
+        if face_analyzer is not None:
+            status["phase"] = "indexing_faces"
+            FaceIndexer(face_analyzer).index_folder(
+                images_path, index_dir, full=full, on_progress=on_progress, include_hidden=include_hidden
+            )
 
+    # Capture dates need no GPU.
     status["phase"] = "indexing_dates"
     status.pop("progress", None)
     warm_date_cache(

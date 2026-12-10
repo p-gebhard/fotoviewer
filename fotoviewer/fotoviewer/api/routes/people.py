@@ -3,11 +3,13 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse
 
+from fotoviewer.api.dependencies import get_date_cache_from_request, get_settings
 from fotoviewer.api.dependencies import get_people_service_from_request as get_people_service
-from fotoviewer.api.dependencies import get_settings
 from fotoviewer.api.errors import not_found_as_http_404
 from fotoviewer.core.config import Settings
-from fotoviewer.schemas.people import AssignFacesRequest, FaceIdsRequest, RenamePersonRequest
+from fotoviewer.schemas.people import AssignFacesRequest, BirthDateRequest, FaceIdsRequest, RenamePersonRequest
+from fotoviewer.services.ages import age_on_photo, photos_by_age
+from fotoviewer.services.date_cache import DateCache
 from fotoviewer.services.indexing.face_indexer import FACES_INDEX_FILENAME
 from fotoviewer.services.people import PeopleService, PersonNotFoundError
 from fotoviewer.services.thumbnails import THUMBNAIL_DIRNAME, get_face_thumbnail
@@ -38,11 +40,18 @@ def people_page(request: Request, people: PeopleService = Depends(get_people_ser
 
 
 @router.get("/person", response_class=HTMLResponse)
-def person_page(request: Request, name: str, people: PeopleService = Depends(get_people_service)):
+def person_page(
+    request: Request,
+    name: str,
+    settings: Settings = Depends(get_settings),
+    people: PeopleService = Depends(get_people_service),
+    date_cache: DateCache = Depends(get_date_cache_from_request),
+):
     try:
         faces = people.faces_of_person(name)
     except PersonNotFoundError:
         raise HTTPException(status_code=404, detail="Person not found") from None
+    birth = people.store.birth_date(name)
     return request.app.state.templates.TemplateResponse(
         request,
         "person.html",
@@ -51,8 +60,20 @@ def person_page(request: Request, name: str, people: PeopleService = Depends(get
             "name": name,
             "faces": faces,
             "photos": people.photos_of_person(name),
+            "birth_date": birth.iso() if birth else "",
+            # With a birth date, photos are grouped by the person's age on them.
+            "age_groups": photos_by_age(people, date_cache, settings.images_path, name, birth) if birth else None,
         },
     )
+
+
+@router.put("/api/people/{name}/birth-date")
+def set_birth_date(name: str, body: BirthDateRequest, people: PeopleService = Depends(get_people_service)) -> dict:
+    try:
+        people.store.set_birth_date(name, body.parsed())
+    except PersonNotFoundError:
+        raise HTTPException(status_code=404, detail="Person not found") from None
+    return {"status": "ok"}
 
 
 @router.get("/faces/thumbnail")
@@ -78,8 +99,10 @@ def faces_in_photo(
     path: str,
     settings: Settings = Depends(get_settings),
     people: PeopleService = Depends(get_people_service),
+    date_cache: DateCache = Depends(get_date_cache_from_request),
 ) -> dict:
-    """Faces of a photo with their person; photos not indexed yet are analyzed now."""
+    """Faces of a photo with their person (and the person's age on the photo, if their
+    birth date is known); photos not indexed yet are analyzed now."""
     try:
         with not_found_as_http_404("Image not found"):
             people.ensure_photo_indexed(
@@ -91,7 +114,11 @@ def faces_in_photo(
             )
     except OSError:
         raise HTTPException(status_code=415, detail="Image could not be read") from None
-    return {"faces": people.faces_in_photo(path)}
+    faces = people.faces_in_photo(path)
+    for face in faces:
+        birth = people.store.birth_date(face["name"]) if face["name"] else None
+        face["age"] = age_on_photo(birth, date_cache, settings.images_path, path)
+    return {"faces": faces}
 
 
 @router.post("/api/faces/assign")

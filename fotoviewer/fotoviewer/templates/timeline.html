@@ -46,7 +46,9 @@
         {% else %}<span></span>{% endif %}
       </div>
       {% for day in days %}
-        <h3 class="section-title">{{ t("timeline.day_title", day=day.day.day, month=month_name(day.day.month), year=day.day.year) }}</h3>
+        <h3 class="section-title">
+          {% if day.day %}{{ t("timeline.day_title", day=day.day.day, month=month_name(day.day.month), year=day.day.year) }}{% else %}{{ t("timeline.day_unknown") }}{% endif %}
+        </h3>
         <div class="results-grid">
           {% for photo in day.photos %}
             <a href="/image?path={{ photo | urlencode }}">

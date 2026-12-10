@@ -27,6 +27,7 @@ from fotoviewer.core.i18n import Translator
 from fotoviewer.services import date_warming
 from fotoviewer.services.date_cache import DATE_CACHE_FILENAME, DateCache
 from fotoviewer.services.enhance import PhotoEnhancer
+from fotoviewer.services.face_check import FaceChecker
 from fotoviewer.services.face_recognition import FaceAnalyzer
 from fotoviewer.services.identity import INDIVIDUALS_COLLECTION
 from fotoviewer.services.image_processor import ImageProcessor
@@ -77,10 +78,10 @@ async def lifespan(app: FastAPI):
     app.state.restorer = Restorer(device, settings.model_dir)
     app.state.faces_index = Index()
     app.state.faces_index.load_or_create(FACES_COLLECTION, str(Path(settings.index_dir) / FACES_INDEX_FILENAME))
-    app.state.face_analyzer = FaceAnalyzer(settings.model_dir)
+    app.state.face_analyzer = FaceAnalyzer(settings.model_dir, face_checker=FaceChecker(app.state.image_processor))
     app.state.people_store = PeopleStore(str(Path(settings.index_dir) / PEOPLE_FILENAME))
     app.state.people_service = PeopleService(
-        app.state.faces_index, app.state.people_store, settings.face_match_threshold
+        app.state.faces_index, app.state.people_store, settings.face_match_threshold, settings.face_human_threshold
     )
 
     app.state.tag_service = TagService(app.state.image_processor, app.state.image_index, settings.tag_threshold)

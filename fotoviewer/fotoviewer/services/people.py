@@ -16,7 +16,8 @@ from dataclasses import dataclass, field
 import numpy as np
 from PIL import Image
 
-from fotoviewer.services.face_recognition import FaceAnalyzer, decode_faces, encode_face, face_id
+from fotoviewer.services.capture_dates import PartialDate
+from fotoviewer.services.face_recognition import FaceAnalyzer, decode_faces, decode_human_scores, encode_face, face_id
 from fotoviewer.services.image_files import resolve_image_path
 from fotoviewer.services.indexing.face_indexer import FACES_COLLECTION
 from fotoviewer.services.indexing.index import Index
@@ -42,6 +43,8 @@ class PeopleStore:
         self._names: dict[str, str] = {}
         self._rejected: dict[str, list[str]] = {}
         self._ignored: set[str] = set()
+        # Per person (by name): {"birth_date": "YYYY[-MM[-DD]]"}.
+        self._persons: dict[str, dict] = {}
         self.version = 0
         if path:
             try:
@@ -50,6 +53,7 @@ class PeopleStore:
                 self._names = dict(data.get("names", {}))
                 self._rejected = {k: list(v) for k, v in data.get("rejected", {}).items()}
                 self._ignored = set(data.get("ignored", []))
+                self._persons = {k: dict(v) for k, v in data.get("persons", {}).items()}
             except OSError, ValueError, AttributeError:
                 pass
 
@@ -69,11 +73,43 @@ class PeopleStore:
         tmp_path = self._path + ".tmp"
         with open(tmp_path, "w", encoding="utf-8") as f:
             json.dump(
-                {"names": self._names, "rejected": self._rejected, "ignored": sorted(self._ignored)},
+                {
+                    "names": self._names,
+                    "rejected": self._rejected,
+                    "ignored": sorted(self._ignored),
+                    "persons": self._persons,
+                },
                 f,
                 ensure_ascii=False,
             )
         os.replace(tmp_path, self._path)
+
+    def birth_date(self, name: str) -> PartialDate | None:
+        with self._lock:
+            value = self._persons.get(name, {}).get("birth_date")
+        try:
+            return PartialDate.parse(value) if value else None
+        except ValueError:
+            return None
+
+    def birth_dates(self) -> dict[str, PartialDate]:
+        with self._lock:
+            names = list(self._persons)
+        return {name: date for name in names if (date := self.birth_date(name))}
+
+    def set_birth_date(self, name: str, birth_date: PartialDate | None) -> None:
+        """Sets (or with None removes) the birth date of a named person."""
+        with self._lock:
+            if name not in set(self._names.values()):
+                raise PersonNotFoundError(name)
+            details = self._persons.setdefault(name, {})
+            if birth_date is None:
+                details.pop("birth_date", None)
+            else:
+                details["birth_date"] = birth_date.iso()
+            if not details:
+                del self._persons[name]
+            self._changed()
 
     def assign(self, face_ids: list[str], name: str) -> None:
         """Names faces (also un-ignores them and lifts a "not this person" for that name)."""
@@ -117,6 +153,10 @@ class PeopleStore:
             for names in self._rejected.values():
                 if old in names:
                     names[names.index(old)] = new
+            # Renaming onto an existing person merges them; keep that person's details.
+            old_details = self._persons.pop(old, None)
+            if old_details and new not in self._persons:
+                self._persons[new] = old_details
             self._changed()
 
     def delete_person(self, name: str) -> None:
@@ -132,6 +172,7 @@ class PeopleStore:
                     self._rejected[fid].remove(name)
                     if not self._rejected[fid]:
                         del self._rejected[fid]
+            self._persons.pop(name, None)
             self._changed()
 
 
@@ -219,10 +260,11 @@ class PeopleService:
     """Recognition and suggestions over the face index; results are cached until the
     index (reloaded after indexing) or the store changes."""
 
-    def __init__(self, faces_index: Index, store: PeopleStore, threshold: float) -> None:
+    def __init__(self, faces_index: Index, store: PeopleStore, threshold: float, human_threshold: float = 0.05) -> None:
         self.faces_index = faces_index
         self.store = store
         self.threshold = threshold
+        self.human_threshold = human_threshold
         self._cache_key = None
         self._cache: FaceTable | None = None
         self._lock = threading.Lock()
@@ -238,7 +280,7 @@ class PeopleService:
     def table(self) -> FaceTable:
         files, features = self._index_arrays()
         names_by_id, rejected_by_id, ignored_ids, version = self.store.snapshot()
-        key = (id(features), len(files), version, self.threshold)
+        key = (id(features), len(files), version, self.threshold, self.human_threshold)
         with self._lock:
             if self._cache_key == key and self._cache is not None:
                 return self._cache
@@ -246,10 +288,16 @@ class PeopleService:
             table = FaceTable()
             if len(files):
                 embeddings, boxes = decode_faces(features)
+                human = decode_human_scores(features)
                 paths = [str(p) for p in files]
                 ids = [face_id(p, tuple(int(v) for v in b)) for p, b in zip(paths, boxes, strict=True)]
                 names = [names_by_id.get(fid) for fid in ids]
-                ignored = [fid in ignored_ids for fid in ids]
+                # Faces that are not human (dogs, cats, statues) count as ignored unless the
+                # user named them explicitly.
+                ignored = [
+                    fid in ignored_ids or (human[i] < self.human_threshold and names[i] is None)
+                    for i, fid in enumerate(ids)
+                ]
                 rejected = [rejected_by_id.get(fid, []) for fid in ids]
                 sources = ["named" if n is not None else None for n in names]
                 scores: list[float | None] = [None] * len(ids)

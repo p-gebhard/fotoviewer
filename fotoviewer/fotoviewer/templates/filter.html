@@ -62,9 +62,21 @@
           {{ t("filter.year_to") }}
           <input type="number" name="year_to" value="{{ selected.year_to }}" placeholder="{{ t('filter.year_placeholder') }}">
         </label>
+        <label title="{{ t('filter.age_hint') }}">
+          {{ t("filter.age_from") }}
+          <input type="number" name="age_from" min="0" max="120" value="{{ selected.age_from }}">
+        </label>
+        <label title="{{ t('filter.age_hint') }}">
+          {{ t("filter.age_to") }}
+          <input type="number" name="age_to" min="0" max="120" value="{{ selected.age_to }}">
+        </label>
         <button type="submit">{{ t("filter.submit") }}</button>
       </div>
     </form>
+
+    {% if age_ignored %}
+      <p class="empty-state">{{ t("filter.age_ignored") }}</p>
+    {% endif %}
 
     {% if dates_progress %}
       {% set progress = dates_progress %}

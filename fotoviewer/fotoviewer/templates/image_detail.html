@@ -106,7 +106,24 @@
             <dt>{{ t("detail.format") }}</dt>
             <dd>{{ metadata.format or "-" }}</dd>
             <dt>{{ t("detail.date_taken") }}</dt>
-            <dd>{{ metadata.date_taken or "-" }}</dd>
+            <dd>
+              {% if capture %}
+                {% set d = capture.taken %}
+                {% if capture.precision == "time" %}
+                  {{ t("date.day", day="%02d" % d.day, month="%02d" % d.month, year=d.year) }} {{ "%02d:%02d" % (d.hour, d.minute) }}
+                {% elif capture.precision == "day" %}
+                  {{ t("date.day", day="%02d" % d.day, month="%02d" % d.month, year=d.year) }}
+                {% elif capture.precision == "month" %}
+                  {{ t("date.month", month="%02d" % d.month, year=d.year) }}
+                {% else %}
+                  {{ d.year }}
+                {% endif %}
+                {% if capture.source != "exif" %}<span class="date-note">{{ t("detail.date_source_" ~ capture.source) }}</span>{% endif %}
+                {% if capture.reliability == "low" %}<span class="date-note warning">{{ t("detail.date_conflict", year=capture.folder_year) }}</span>{% endif %}
+              {% else %}
+                -
+              {% endif %}
+            </dd>
             {% set camera = [metadata.camera_make, metadata.camera_model] | select | join(" ") %}
             <dt>{{ t("detail.camera") }}</dt>
             <dd>{{ camera if camera else "-" }}</dd>
