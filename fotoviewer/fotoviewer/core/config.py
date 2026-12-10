@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     identity_match_threshold: float = 0.75
     # Cosine similarity (SFace) from which an unnamed face is recognized as a named person.
     face_match_threshold: float = 0.4
+    # Probability (SigLIP2) from which a photo gets an automatic tag such as "beach".
+    tag_threshold: float = 0.01
     duplicate_match_threshold: float = 0.95
     detection_threshold: float = 0.7
     device: str | None = None

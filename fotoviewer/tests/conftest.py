@@ -14,6 +14,7 @@ from fotoviewer.services.indexing.face_indexer import FACES_COLLECTION
 from fotoviewer.services.indexing.index import Index
 from fotoviewer.services.people import PeopleService, PeopleStore
 from fotoviewer.services.restoration import LoadedModel, Restorer
+from fotoviewer.services.tags import TagService
 from fotoviewer.services.working_images import WorkingImages
 
 
@@ -45,6 +46,32 @@ def fake_services():
         "faces_index": faces_index,
         "face_analyzer": FakeFaceAnalyzer(),
     }
+
+
+class FakeTagProcessor:
+    """Stands in for SigLIP2 in tag tests: the text features of the n-th tag description
+    are the n-th unit vector, so column n of an image's features is its probability for
+    tag n (images with features [0.9, 0.0] are "beach", [0.0, 0.9] "dog")."""
+
+    def __init__(self):
+        self._texts = []
+
+    def compute_text_features(self, text):
+        import numpy as np
+
+        if text not in self._texts:
+            self._texts.append(text)
+        features = np.zeros((1, 2))
+        features[0, self._texts.index(text)] = 1.0
+        return features
+
+    def match_probabilities(self, image_features, text_features):
+        import numpy as np
+
+        return np.clip(np.asarray(image_features, dtype=float)[:, :2] @ np.asarray(text_features).T, 0, 1)
+
+
+TEST_TAGS = {"beach": "a beach", "dog": "a dog"}
 
 
 class FakeFaceAnalyzer:
@@ -131,6 +158,7 @@ def client(tmp_path, fake_services, language, restorer, include_hidden):
         app.state.face_analyzer = fake_services["face_analyzer"]
         app.state.people_store = PeopleStore()
         app.state.people_service = PeopleService(app.state.faces_index, app.state.people_store, 0.4)
+        app.state.tag_service = TagService(FakeTagProcessor(), app.state.image_index, 0.5, TEST_TAGS)
         app.state.photo_enhancer = PhotoEnhancer("cpu", WorkingImages(str(tmp_path / ".edits")))
         app.state.restorer = restorer
         app.state.import_status = {"running": False, "phase": "idle", "error": None, "copy_result": None}

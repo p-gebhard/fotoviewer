@@ -65,3 +65,17 @@ def test_model_and_inputs_are_moved_to_the_device(monkeypatch):
     model.to.assert_called_once_with("cuda:7")
     model.eval.assert_called_once()
     pixel_values.to.assert_called_once_with("cuda:7")
+
+
+def test_match_probabilities_use_siglip_scale_and_bias(monkeypatch):
+    model = MagicMock()
+    model.logit_scale = torch.tensor(np.log(10.0))
+    model.logit_bias = torch.tensor(-5.0)
+    monkeypatch.setattr("fotoviewer.services.image_processor.SiglipModel.from_pretrained", lambda name: model)
+    monkeypatch.setattr("fotoviewer.services.image_processor.SiglipProcessor.from_pretrained", lambda name: MagicMock())
+
+    probabilities = ImageProcessor().match_probabilities(np.array([[1.0, 0.0], [0.5, 0.0]]), np.array([[1.0, 0.0]]))
+
+    # sigmoid(cos * 10 - 5): cos 1.0 -> sigmoid(5), cos 0.5 -> sigmoid(0) = 0.5
+    assert probabilities.shape == (2, 1)
+    assert np.allclose(probabilities[:, 0], [1 / (1 + np.exp(-5)), 0.5])

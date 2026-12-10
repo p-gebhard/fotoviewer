@@ -7,6 +7,7 @@ from fotoviewer.services.image_files import ImageNotFoundError
 from fotoviewer.services.indexing.detection_indexer import DETECTIONS_COLLECTION
 from fotoviewer.services.indexing.index import Index
 from fotoviewer.services.people import PeopleService
+from fotoviewer.services.tags import TagService
 
 
 def _in_folder(file_path: str, folder: str) -> bool:
@@ -75,6 +76,8 @@ def filter_library(
     date_cache: DateCache | None = None,
     person: str | None = None,
     people_service: PeopleService | None = None,
+    tag: str | None = None,
+    tag_service: TagService | None = None,
 ) -> list[str]:
     files = [str(f) for f in image_index.files("image")] if image_index.exists("image") else []
 
@@ -87,6 +90,10 @@ def filter_library(
 
     if person:
         photos = set(people_service.photos_of_person(person)) if people_service else set()
+        files = [f for f in files if f in photos]
+
+    if tag:
+        photos = set(tag_service.photos_with(tag)) if tag_service else set()
         files = [f for f in files if f in photos]
 
     if year_from is not None or year_to is not None:

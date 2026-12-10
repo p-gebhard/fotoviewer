@@ -17,6 +17,8 @@ from fotoviewer.services.individuals_store import list_individuals
 from fotoviewer.services.library_filter import filter_library, list_folder_options
 from fotoviewer.services.object_detector.object_detector import ObjectDetector
 from fotoviewer.services.people import PeopleService
+from fotoviewer.services.search import rank_by_text
+from fotoviewer.services.tags import TagService
 
 
 def get_settings(request: Request) -> Settings:
@@ -69,6 +71,10 @@ def get_photo_enhancer_from_request(request: Request) -> PhotoEnhancer:
 
 def get_people_service_from_request(request: Request) -> PeopleService:
     return request.app.state.people_service
+
+
+def get_tag_service_from_request(request: Request) -> TagService:
+    return request.app.state.tag_service
 
 
 def get_image_metadata_or_404(path: str, settings: Settings = Depends(get_settings)) -> dict:
@@ -142,6 +148,8 @@ def get_library_filter_dependency(
     folder: str = "",
     individual: str = "",
     person: str = "",
+    tag: str = "",
+    q: str = "",
     year_from: str = "",
     year_to: str = "",
     settings: Settings = Depends(get_settings),
@@ -150,6 +158,8 @@ def get_library_filter_dependency(
     detections_index: Index = Depends(get_detections_index_from_request),
     date_cache: DateCache = Depends(get_date_cache_from_request),
     people_service: PeopleService = Depends(get_people_service_from_request),
+    tag_service: TagService = Depends(get_tag_service_from_request),
+    image_processor: ImageProcessor = Depends(get_image_processor_from_request),
 ) -> dict:
     parsed_year_from = int(year_from) if year_from.strip().isdigit() else None
     parsed_year_to = int(year_to) if year_to.strip().isdigit() else None
@@ -179,8 +189,14 @@ def get_library_filter_dependency(
             date_cache=date_cache,
             person=person or None,
             people_service=people_service,
+            tag=tag or None,
+            tag_service=tag_service,
         )
     )
+    # Combined search: the filters narrow the photos down, the text ranks what is left.
+    query = q.strip()
+    if query and files:
+        files = [r["file"] for r in rank_by_text(image_processor, image_index, query, files)]
 
     return {
         "files": files,
@@ -188,6 +204,7 @@ def get_library_filter_dependency(
         "folder_options": list_folder_options(image_index),
         "individual_options": [group["name"] for group in list_individuals(settings.index_dir, individuals_index)],
         "person_options": people_service.store.person_names(),
+        "tag_options": tag_service.tag_counts(),
         "faces_indexed": people_service.is_indexed(),
         "detections_indexed": detections_index.exists(DETECTIONS_COLLECTION)
         and detections_index.num_features(DETECTIONS_COLLECTION) > 0,
@@ -195,6 +212,8 @@ def get_library_filter_dependency(
             "folder": folder,
             "individual": individual,
             "person": person,
+            "tag": tag,
+            "q": query,
             "year_from": year_from,
             "year_to": year_to,
         },

@@ -38,6 +38,7 @@ from fotoviewer.services.object_detector.object_detector import ObjectDetector
 from fotoviewer.services.people import PEOPLE_FILENAME, PeopleService, PeopleStore
 from fotoviewer.services.reindex import hide_excluded_entries
 from fotoviewer.services.restoration import Restorer
+from fotoviewer.services.tags import TagService
 from fotoviewer.services.working_images import WORKING_DIRNAME, WorkingImages
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -81,6 +82,8 @@ async def lifespan(app: FastAPI):
     app.state.people_service = PeopleService(
         app.state.faces_index, app.state.people_store, settings.face_match_threshold
     )
+
+    app.state.tag_service = TagService(app.state.image_processor, app.state.image_index, settings.tag_threshold)
 
     app.state.date_cache = DateCache(
         str(Path(settings.index_dir) / DATE_CACHE_FILENAME), include_hidden=settings.include_hidden

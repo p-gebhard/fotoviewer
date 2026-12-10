@@ -9,6 +9,9 @@
 
     <form method="get" action="/filter" class="card filter-form">
       <div class="search-row">
+        <input type="text" name="q" value="{{ selected.q }}" placeholder="{{ t('filter.query_placeholder') }}" aria-label="{{ t('filter.query') }}">
+      </div>
+      <div class="search-row">
         <label>
           {{ t("filter.folder") }}
           <select name="folder">
@@ -25,6 +28,16 @@
             <option value="">{{ t("filter.all") }}</option>
             {% for option in person_options %}
               <option value="{{ option }}" {{ "selected" if selected.person == option }}>{{ option }}</option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label>
+          {{ t("filter.tag") }}
+          <select name="tag">
+            <option value="">{{ t("filter.all") }}</option>
+            {% for option in tag_options %}
+              <option value="{{ option.key }}" {{ "selected" if selected.tag == option.key }}>{{ t("tags." ~ option.key) }} ({{ option.count }})</option>
             {% endfor %}
           </select>
         </label>
@@ -61,7 +74,9 @@
         {{ t("filter.needs_detection_index_html") }}
       </p>
     {% elif files %}
-      <p class="empty-state">{{ t("filter.count", count=files | length) }}</p>
+      <p class="empty-state">
+        {% if selected.q %}{{ t("filter.count_ranked", count=files | length, query=selected.q) }}{% else %}{{ t("filter.count", count=files | length) }}{% endif %}
+      </p>
       <div class="results-grid">
         {% for file in files %}
           <a href="/image?path={{ file | urlencode }}">

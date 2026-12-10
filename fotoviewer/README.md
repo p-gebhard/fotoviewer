@@ -58,7 +58,7 @@ By default the app only binds to `127.0.0.1` and has **no authentication** — a
 | `/sources` | Overview of indices, models and thresholds; manual reindexing of the library |
 | `/individuals` | Manage the gallery of individuals (rename, delete) |
 | `/duplicates` | Review possible duplicate groups and delete selected files (see below) |
-| `/filter` | Filter the library by folder, person, individual and date range (see below) |
+| `/filter` | Combined search: filter the library by folder, person, tag, individual and date range, optionally ranked by a search term (see below) |
 | `/import` | Copy photos from any source folder into the library and reindex automatically |
 
 ## Models
@@ -84,6 +84,7 @@ Via environment variables prefixed with `FOTOVIEWER_` (see [fotoviewer/core/conf
 | `FOTOVIEWER_EMBEDDING_MODEL_NAME` | `google/siglip2-base-patch16-224` | Model for text/image search |
 | `FOTOVIEWER_DETECTION_MODEL_NAME` | `PekingU/rtdetr_r50vd` | Model for object detection |
 | `FOTOVIEWER_IDENTITY_MATCH_THRESHOLD` | `0.75` | Threshold for recognizing individuals (see limitations below) |
+| `FOTOVIEWER_TAG_THRESHOLD` | `0.01` | Probability from which a photo gets an automatic tag (see [Library filter](#library-filter-filter)) |
 | `FOTOVIEWER_FACE_MATCH_THRESHOLD` | `0.4` | Similarity from which an unnamed face is recognized as a named person on `/people` |
 | `FOTOVIEWER_DUPLICATE_MATCH_THRESHOLD` | `0.95` | Threshold for duplicate detection on `/duplicates` |
 | `FOTOVIEWER_DETECTION_THRESHOLD` | `0.7` | Minimum score for RT-DETR to report a detection |
@@ -157,6 +158,10 @@ uv run fotoviewer-index-dates
 ```
 
 ## Library filter (`/filter`)
+
+`/filter` combines all ways of finding photos: a **search term** (same text search as on the search page), **person**, **tag**, folder, individual and year range. The filters narrow the photos down; with a search term, the remaining photos are ranked by how well they match it (the best 100 are shown) — e.g. "dog in the snow" with person "Anna" and years 2020–2023. The search page links to it ("Refine with filters") with the current search term.
+
+**Automatic tags** such as beach, snow, dog, wedding or concert (39 in total, [fotoviewer/services/tags.py](fotoviewer/services/tags.py)) are derived from the search index: each photo's SigLIP2 embedding is compared with a short description per tag ("a photo of a beach"), giving the probability SigLIP2 was trained to predict. A photo gets every tag whose probability reaches `FOTOVIEWER_TAG_THRESHOLD`. This needs no extra model or indexing run — tags for 10,000 photos take well under a second and are recomputed when the index changes. The detail page shows a photo's tags as links to `/filter`. The probabilities are low in absolute terms (a clear beach photo may score 0.05), which is why the default threshold is 0.01; raise it for fewer but more certain tags.
 
 To make the whole library filterable by folder, individual and year taken (rather than only finding individual photos via text/image search), there is an additional, optional indexing step:
 

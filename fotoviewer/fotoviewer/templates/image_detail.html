@@ -110,6 +110,14 @@
             {% set camera = [metadata.camera_make, metadata.camera_model] | select | join(" ") %}
             <dt>{{ t("detail.camera") }}</dt>
             <dd>{{ camera if camera else "-" }}</dd>
+            {% if tags %}
+              <dt>{{ t("detail.tags") }}</dt>
+              <dd class="tag-list">
+                {% for tag in tags %}
+                  <a class="tag-chip" href="/filter?tag={{ tag | urlencode }}">{{ t("tags." ~ tag) }}</a>
+                {% endfor %}
+              </dd>
+            {% endif %}
           </dl>
         </aside>
       </div>

@@ -44,11 +44,14 @@ def test_search_similar_images_searches_the_image_index():
 def test_search_images_by_text_searches_with_text_features():
     image_processor = MagicMock()
     image_processor.compute_text_features.return_value = np.array([[0.0, 1.0]])
-    image_index = FakeIndex([{"file": "b.jpg", "score": 0.7}])
+    image_index = Index()
+    image_index.create("image")
+    image_index.add_batch("image", ["a.jpg", "b.jpg"], np.array([[1.0, 0.0], [0.0, 1.0]]))
 
     result = commands.search_images_by_text(image_processor, image_index, "a camel")
 
-    assert result == [{"file": "b.jpg", "score": 0.7}]
+    assert [r["file"] for r in result] == ["b.jpg", "a.jpg"]
+    assert result[0]["score"] == pytest.approx(1.0)
     image_processor.compute_text_features.assert_called_once_with("a camel")
 
 

@@ -12,6 +12,7 @@
         <button id="upload_btn" onclick="upload_image()">{{ t("search.similar_button") }}</button>
       </div>
       <div id="log" class="log"></div>
+      <a id="refine_link" class="refine-link" href="/filter" hidden>{{ t("search.refine") }}</a>
     </section>
 
     {% if index_empty %}
@@ -105,6 +106,10 @@
         }
         setBusy(true);
         log(t("js.search.running"));
+        // Offer to continue in the combined search (text + person, tag, folder, years).
+        const refine = document.getElementById("refine_link");
+        refine.href = "/filter?q=" + encodeURIComponent(query);
+        refine.hidden = false;
         socket.send(JSON.stringify({command: "search_images_by_text", query: query}));
       }
 

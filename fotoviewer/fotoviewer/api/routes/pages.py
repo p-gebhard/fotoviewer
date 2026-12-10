@@ -32,6 +32,7 @@ def image_detail(request: Request, metadata: dict = Depends(get_image_metadata_o
         "image_detail.html",
         {
             "metadata": metadata,
+            "tags": request.app.state.tag_service.tags_of(metadata["path"]),
             "restoration_tools": request.app.state.restorer.tool_overview(),
             "max_output_megapixels": MAX_OUTPUT_MEGAPIXELS,
         },
