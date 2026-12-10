@@ -3,6 +3,8 @@ from pydantic import BaseModel
 
 class ImageMetadata(BaseModel):
     path: str
+    full_path: str
+    folder: str
     width: int
     height: int
     format: str | None

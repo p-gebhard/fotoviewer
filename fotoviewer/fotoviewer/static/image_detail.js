@@ -131,3 +131,20 @@ async function name_face(face) {
   }
   show_faces();
 }
+
+// --- Path in the file system ---
+
+async function copy_full_path() {
+  const btn = document.getElementById("copy_path_btn");
+  const text = document.getElementById("full_path").textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = t("js.detail.path_copied");
+  } catch (e) {
+    // Clipboard API unavailable (e.g. plain http on another host): select the text instead.
+    const range = document.createRange();
+    range.selectNodeContents(document.getElementById("full_path"));
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+  }
+}

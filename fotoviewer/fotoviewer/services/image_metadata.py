@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Any
 
 from PIL import ExifTags, Image
@@ -19,6 +20,12 @@ def date_taken_from_exif(image: Image.Image) -> str | None:
     return exif_ifd.get(_DATE_TIME_ORIGINAL) or exif.get(_DATE_TIME_ORIGINAL) or exif.get(_DATE_TIME)
 
 
+def _folder_of(relative_path: str) -> str:
+    """The photo's folder relative to the library ("" for the library root)."""
+    parent = Path(relative_path).parent
+    return "" if parent == Path(".") else parent.as_posix()
+
+
 def get_image_metadata(images_path: str, relative_path: str, include_hidden: bool = False) -> dict[str, Any]:
     full_path = resolve_image_path(images_path, relative_path, include_hidden)
 
@@ -30,6 +37,8 @@ def get_image_metadata(images_path: str, relative_path: str, include_hidden: boo
 
     return {
         "path": relative_path,
+        "full_path": str(full_path),
+        "folder": _folder_of(relative_path),
         "width": width,
         "height": height,
         "format": image_format,

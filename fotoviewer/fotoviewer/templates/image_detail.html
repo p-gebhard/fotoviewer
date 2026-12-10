@@ -91,6 +91,14 @@
 
         <aside class="metadata-card card">
           <dl>
+            <dt>{{ t("detail.full_path") }}</dt>
+            <dd class="full-path">
+              <span id="full_path">{{ metadata.full_path }}</span>
+              <span class="path-actions">
+                <button type="button" class="secondary small" id="copy_path_btn" onclick="copy_full_path()">{{ t("detail.copy_path") }}</button>
+                <a href="/folders?path={{ metadata.folder | urlencode }}">{{ t("detail.open_folder") }}</a>
+              </span>
+            </dd>
             <dt>{{ t("detail.dimensions") }}</dt>
             <dd>{{ metadata.width }} × {{ metadata.height }}</dd>
             <dt>{{ t("detail.file_size") }}</dt>
