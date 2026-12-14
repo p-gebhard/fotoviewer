@@ -8,7 +8,13 @@ from fotoviewer.core.config import Settings
 from fotoviewer.services.date_cache import DateCache
 from fotoviewer.services.date_warming import dates_being_read
 from fotoviewer.services.image_files import find_image_paths
-from fotoviewer.services.timeline import adjacent_months, photos_of_month, timeline_overview, undated_photos
+from fotoviewer.services.timeline import (
+    adjacent_months,
+    dated_photos,
+    photos_of_month,
+    timeline_overview,
+    undated_photos,
+)
 
 router = APIRouter()
 
@@ -39,13 +45,14 @@ def timeline(
     elif undated:
         context.update(view="undated", photos=undated_photos(images_path, date_cache, include_hidden))
     elif year is not None and month is not None:
-        overview = timeline_overview(images_path, date_cache, include_hidden)
+        photos = dated_photos(images_path, date_cache, include_hidden)  # once, for both
+        overview = timeline_overview(images_path, date_cache, include_hidden, photos)
         previous, following = adjacent_months(overview, year, month)
         context.update(
             view="month",
             year=year,
             month=month,
-            days=photos_of_month(images_path, date_cache, year, month, include_hidden),
+            days=photos_of_month(images_path, date_cache, year, month, include_hidden, photos),
             previous=previous,
             following=following,
         )

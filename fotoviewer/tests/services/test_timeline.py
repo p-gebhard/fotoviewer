@@ -71,3 +71,17 @@ def test_dates_from_names_fill_unknown_month_and_day(tmp_path):
     ]
     assert photos_of_month(str(tmp_path), DateCache(), 2007, 0) == [{"day": None, "photos": ["2007 Sommer/x.jpg"]}]
     assert adjacent_months(overview, 2007, 8) == (None, (2007, 0))
+
+
+def test_overview_and_month_reuse_precomputed_photos(tmp_path):
+    from fotoviewer.services.timeline import dated_photos
+
+    path = library(tmp_path)
+    photos = dated_photos(path, DateCache())
+    (tmp_path / "a.jpg").unlink()  # the precomputed list is used, not the disk
+
+    assert timeline_overview(path, DateCache(), photos=photos)["total"] == 5
+    assert [d["photos"] for d in photos_of_month(path, DateCache(), 2023, 5, photos=photos)] == [
+        ["b.jpg", "sub/c.jpg"],
+        ["a.jpg"],
+    ]

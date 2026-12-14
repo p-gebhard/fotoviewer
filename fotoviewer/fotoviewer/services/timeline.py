@@ -8,7 +8,7 @@ that year; photos known only to the month are listed under day None ("unknown da
 import os
 from itertools import groupby
 
-from fotoviewer.services.capture_dates import CaptureDate, capture_date
+from fotoviewer.services.capture_dates import CaptureDate, resolve_capture_date
 from fotoviewer.services.date_cache import DateCache
 from fotoviewer.services.image_files import ImageNotFoundError, find_image_paths
 
@@ -31,8 +31,8 @@ def dated_photos(
     for full_path in find_image_paths(images_path, include_hidden):
         relative_path = os.path.relpath(full_path, images_path)
         try:
-            taken = capture_date(date_cache, images_path, relative_path)
-        except ImageNotFoundError:
+            taken = resolve_capture_date(relative_path, date_cache.get_listed(images_path, full_path))
+        except ImageNotFoundError:  # deleted since it was listed
             continue
         if taken is None:
             undated.append(relative_path)
@@ -43,10 +43,16 @@ def dated_photos(
     return dated, sorted(undated)
 
 
-def timeline_overview(images_path: str, date_cache: DateCache, include_hidden: bool = False) -> dict:
+Photos = tuple[list[tuple[CaptureDate, str]], list[str]]
+
+
+def timeline_overview(
+    images_path: str, date_cache: DateCache, include_hidden: bool = False, photos: Photos | None = None
+) -> dict:
     """Years (newest first), each with its months (newest first, unknown month last): photo
-    count and the first photo of the month as cover."""
-    dated, undated = dated_photos(images_path, date_cache, include_hidden)
+    count and the first photo of the month as cover. photos: the result of dated_photos,
+    if the caller already has it (it is the expensive part)."""
+    dated, undated = photos or dated_photos(images_path, date_cache, include_hidden)
     years = []
     for year, year_photos in groupby(reversed(dated), key=lambda item: item[0].taken.year):
         year_photos = sorted(year_photos, key=lambda item: (_month(item[0]) == UNKNOWN_MONTH, -_month(item[0])))
@@ -59,11 +65,17 @@ def timeline_overview(images_path: str, date_cache: DateCache, include_hidden: b
 
 
 def photos_of_month(
-    images_path: str, date_cache: DateCache, year: int, month: int, include_hidden: bool = False
+    images_path: str,
+    date_cache: DateCache,
+    year: int,
+    month: int,
+    include_hidden: bool = False,
+    photos: Photos | None = None,
 ) -> list[dict]:
     """Photos of a month (or of a year's unknown month) grouped by day, oldest first;
-    photos without a known day come last under day None: [{"day": date | None, "photos"}]."""
-    dated, _ = dated_photos(images_path, date_cache, include_hidden)
+    photos without a known day come last under day None: [{"day": date | None, "photos"}].
+    photos: as in timeline_overview."""
+    dated, _ = photos or dated_photos(images_path, date_cache, include_hidden)
     in_month = [(t, p) for t, p in dated if t.taken.year == year and _month(t) == month]
     in_month.sort(key=lambda item: (_day(item[0]) is None, item[0].taken, item[1]))
     return [

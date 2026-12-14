@@ -95,3 +95,28 @@ def test_corrupt_cache_file_is_ignored(tmp_path):
     make_photo(tmp_path / "a.jpg", date_time="2020:01:02 03:04:05")
 
     assert DateCache(str(tmp_path / "dates.json")).get(str(tmp_path), "a.jpg") == "2020:01:02 03:04:05"
+
+
+def test_get_listed_reads_like_get(tmp_path):
+    (tmp_path / "sub").mkdir()
+    make_photo(tmp_path / "sub" / "a.jpg", date_time_original="2023:05:02 10:00:00")
+    cache = DateCache()
+
+    assert cache.get_listed(str(tmp_path), str(tmp_path / "sub" / "a.jpg")) == "2023:05:02 10:00:00"
+    assert cache.get(str(tmp_path), "sub/a.jpg") == "2023:05:02 10:00:00"
+
+
+def test_get_listed_missing_file(tmp_path):
+    with pytest.raises(ImageNotFoundError):
+        DateCache().get_listed(str(tmp_path), str(tmp_path / "gone.jpg"))
+
+
+def test_get_listed_rejects_symlink_out_of_library(tmp_path):
+    library, outside = tmp_path / "library", tmp_path / "outside"
+    library.mkdir()
+    outside.mkdir()
+    make_photo(outside / "secret.jpg", date_time_original="2020:01:01 00:00:00")
+    (library / "link.jpg").symlink_to(outside / "secret.jpg")
+
+    with pytest.raises(ImageNotFoundError):
+        DateCache().get_listed(str(library), str(library / "link.jpg"))

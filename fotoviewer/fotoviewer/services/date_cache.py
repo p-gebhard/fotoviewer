@@ -1,5 +1,6 @@
 import json
 import os
+import stat as stat_module
 import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -39,7 +40,25 @@ class DateCache:
         """Returns the EXIF date string ("YYYY:MM:DD HH:MM:SS") or None if the photo has
         no (readable) date. Raises ImageNotFoundError if the file does not exist."""
         full_path = resolve_image_path(images_path, relative_path, self._include_hidden)
-        stat = full_path.stat()
+        return self._read(full_path, relative_path, full_path.stat())
+
+    def get_listed(self, images_path: str, full_path: str) -> str | None:
+        """Like get, for a path as listed by image_files.find_image_paths (absolute, below
+        images_path, excluded names already filtered out): skips resolving the path, which
+        is most of the cost when the date is cached. Symlinks still take the checked way,
+        so a link pointing out of the library is rejected as in get."""
+        relative_path = os.path.relpath(full_path, images_path)
+        try:
+            stat = os.lstat(full_path)
+        except FileNotFoundError:
+            raise ImageNotFoundError(relative_path) from None
+        if stat_module.S_ISLNK(stat.st_mode):
+            return self.get(images_path, relative_path)
+        if not stat_module.S_ISREG(stat.st_mode):
+            raise ImageNotFoundError(relative_path)
+        return self._read(full_path, relative_path, stat)
+
+    def _read(self, full_path, relative_path: str, stat: os.stat_result) -> str | None:
         stamp = [stat.st_mtime_ns, stat.st_size]
 
         cached = self._entries.get(relative_path)

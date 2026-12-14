@@ -18,6 +18,7 @@ import re
 from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date, datetime
+from functools import lru_cache
 from pathlib import Path
 
 from fotoviewer.services.date_cache import DateCache
@@ -137,8 +138,10 @@ def parse_exif_date(value: str | None) -> datetime | None:
     return taken if MIN_YEAR <= taken.year <= MAX_YEAR else None
 
 
+@lru_cache(maxsize=1 << 17)
 def resolve_capture_date(relative_path: str, exif_value: str | None) -> CaptureDate | None:
-    """The capture date of a photo from its EXIF date string and its path."""
+    """The capture date of a photo from its EXIF date string and its path. Cached: the
+    timeline asks for every photo of the library on each page."""
     folder = date_from_folders(relative_path)
     exif = parse_exif_date(exif_value)
     if exif:
