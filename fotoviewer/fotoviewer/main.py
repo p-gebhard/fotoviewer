@@ -35,7 +35,7 @@ from fotoviewer.services.indexing.detection_indexer import DETECTIONS_COLLECTION
 from fotoviewer.services.indexing.face_indexer import FACES_COLLECTION, FACES_INDEX_FILENAME
 from fotoviewer.services.indexing.index import Index
 from fotoviewer.services.indexing.indexer import IMAGE_COLLECTION
-from fotoviewer.services.individuals_store import classify_unknown_entries
+from fotoviewer.services.individuals_store import classify_unknown_entries, make_entries_upright
 from fotoviewer.services.object_detector.object_detector import ObjectDetector
 from fotoviewer.services.people import PEOPLE_FILENAME, PeopleService, PeopleStore
 from fotoviewer.services.reindex import hide_excluded_entries
@@ -69,6 +69,18 @@ async def lifespan(app: FastAPI):
     app.state.individuals_index.load_or_create(
         INDIVIDUALS_COLLECTION, str(Path(settings.index_dir) / "individuals.npz")
     )
+
+    # References saved on the stored (possibly EXIF-rotated) pixels are moved onto the
+    # upright photo once, before their classes are looked up on the upright photo.
+    converted = make_entries_upright(
+        settings.index_dir,
+        app.state.individuals_index,
+        app.state.image_processor.compute_image_features,
+        settings.images_path,
+        settings.include_hidden,
+    )
+    if converted:
+        print(f"Moved {converted} individual reference(s) onto the upright photo")
 
     # References saved before object classes were recorded get theirs once (a few seconds).
     classified = classify_unknown_entries(

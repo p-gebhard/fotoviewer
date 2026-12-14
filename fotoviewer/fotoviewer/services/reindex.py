@@ -21,16 +21,18 @@ from fotoviewer.services.object_detector.object_detector import ObjectDetector
 
 
 def image_model_key(image_processor: ImageProcessor) -> str:
-    # Includes the decoding size: embeddings of differently decoded photos must not be mixed.
-    return f"{image_processor.model_name}|draft{IMAGE_DRAFT_SIZE}"
+    # Includes the decoding size: embeddings of differently decoded photos must not be mixed;
+    # "upright" marks indices of photos turned by their EXIF orientation.
+    return f"{image_processor.model_name}|draft{IMAGE_DRAFT_SIZE}|upright"
 
 
 def detection_model_key(object_detector: ObjectDetector, image_processor: ImageProcessor) -> str:
     # Detection entries depend on the detector, its score threshold and the crop embedding
-    # model; "classes" marks indices that store each detection's object class.
+    # model; "classes" marks indices that store each detection's object class, "upright"
+    # those detected on the photo turned by its EXIF orientation.
     return (
         f"{object_detector.model_name}|{object_detector.threshold}|{image_processor.model_name}"
-        f"|draft{DETECTION_DRAFT_SIZE}|classes"
+        f"|draft{DETECTION_DRAFT_SIZE}|classes|upright"
     )
 
 

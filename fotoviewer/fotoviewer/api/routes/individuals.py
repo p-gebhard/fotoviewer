@@ -18,6 +18,7 @@ from fotoviewer.services.image_files import resolve_image_path
 from fotoviewer.services.image_processor import ImageProcessor
 from fotoviewer.services.indexing.index import Index
 from fotoviewer.services.individuals_store import IndividualEntryNotFoundError
+from fotoviewer.services.orientation import upright_rgb
 
 router = APIRouter()
 
@@ -34,7 +35,7 @@ def create_individual(
 
     with Image.open(full_path) as image:
         register_individual(
-            image_processor, individuals_index, image.convert("RGB"), body.bbox, body.name, body.object_class.strip()
+            image_processor, individuals_index, upright_rgb(image), body.bbox, body.name, body.object_class.strip()
         )
 
     individuals_index.save(INDIVIDUALS_COLLECTION, str(Path(settings.index_dir) / "individuals.npz"))
@@ -59,7 +60,7 @@ def individual_thumbnail(
         full_path = resolve_image_path(settings.images_path, entry["path"], settings.include_hidden)
 
     with Image.open(full_path) as image:
-        crop = crop_detection(image.convert("RGB"), entry["bbox"])
+        crop = crop_detection(upright_rgb(image), entry["bbox"])
         buf = BytesIO()
         crop.save(buf, format="JPEG")
 

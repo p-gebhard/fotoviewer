@@ -8,6 +8,7 @@ from PIL import Image
 from fotoviewer.services.identity import INDIVIDUALS_COLLECTION
 from fotoviewer.services.image_files import ImageNotFoundError, resolve_image_path
 from fotoviewer.services.indexing.index import Index
+from fotoviewer.services.orientation import orientation, upright_box, upright_rgb
 
 
 class IndividualEntryNotFoundError(Exception):
@@ -62,7 +63,7 @@ def _rewrite(
 def append_entry(index_dir: str, individuals_index: Index, path: str, bbox: list[float]) -> dict:
     count = individuals_index.num_features(INDIVIDUALS_COLLECTION)
     meta = _load_metadata(index_dir, count - 1)
-    entry = {"id": str(uuid.uuid4()), "path": path, "bbox": bbox}
+    entry = {"id": str(uuid.uuid4()), "path": path, "bbox": bbox, "upright": True}
     meta.append(entry)
     _save_metadata(index_dir, meta)
     return entry
@@ -142,6 +143,44 @@ def delete_group(index_dir: str, individuals_index: Index, name: str) -> None:
     _rewrite(index_dir, individuals_index, kept_names, kept_features, kept_meta, kept_classes)
 
 
+def make_entries_upright(
+    index_dir: str, individuals_index: Index, embed, images_path: str, include_hidden: bool = False
+) -> int:
+    """Converts reference entries saved before photos were analysed upright: their box is
+    on the stored pixels, which for photos with an EXIF rotation are turned against the
+    shown photo. Such boxes are moved onto the upright photo and the entry's embedding is
+    recomputed from the upright crop with embed(crop) -> features. Every entry that could
+    be checked is marked "upright"; entries whose photo is missing are retried next time.
+    Returns the number of entries converted; saves index and metadata if anything changed."""
+    if not individuals_index.exists(INDIVIDUALS_COLLECTION):
+        return 0
+    names = individuals_index.files(INDIVIDUALS_COLLECTION)
+    meta = _load_metadata(index_dir, len(names))
+    features = individuals_index.features(INDIVIDUALS_COLLECTION).copy()
+    checked = converted = 0
+    for position, entry in enumerate(meta):
+        if entry.get("upright") or not entry["path"] or not entry["bbox"]:
+            continue
+        try:
+            full_path = resolve_image_path(images_path, entry["path"], include_hidden)
+            with Image.open(full_path) as image:
+                value = orientation(image)
+                if value != 1:
+                    bbox = upright_box(entry["bbox"], image.size, value)
+                    features[position] = np.asarray(embed(upright_rgb(image).crop(tuple(bbox)))).reshape(-1)
+                    entry["bbox"] = bbox
+                    converted += 1
+        except ImageNotFoundError, OSError:
+            continue
+        entry["upright"] = True
+        checked += 1
+    if converted:
+        _rewrite(index_dir, individuals_index, [str(n) for n in names], features, meta, _classes(individuals_index))
+    elif checked:
+        _save_metadata(index_dir, meta)
+    return converted
+
+
 MIN_CLASS_OVERLAP = 0.5  # IoU between a saved box and a detection to take over its class
 
 
@@ -172,7 +211,7 @@ def classify_unknown_entries(
         try:
             full_path = resolve_image_path(images_path, entry["path"], include_hidden)
             with Image.open(full_path) as image:
-                detections = detect(image.convert("RGB"))
+                detections = detect(upright_rgb(image))
         except ImageNotFoundError, OSError:
             continue
         best = max(detections, key=lambda d: _iou(d["bbox"], entry["bbox"]), default=None)

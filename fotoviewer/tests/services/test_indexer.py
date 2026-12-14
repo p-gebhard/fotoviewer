@@ -105,3 +105,20 @@ def test_jpegs_are_decoded_at_reduced_size(tmp_path):
 
     ((width, height),) = sizes
     assert IMAGE_DRAFT_SIZE <= min(width, height) < 1000
+
+
+def test_index_folder_embeds_the_upright_photo(tmp_path):
+    images_dir = tmp_path / "images"
+    images_dir.mkdir()
+    exif = Image.Exif()
+    exif[0x0112] = 6  # stored landscape, shown portrait
+    Image.new("RGB", (30, 20)).save(images_dir / "side.jpg", exif=exif.tobytes())
+    sizes = []
+
+    def extractor(image):
+        sizes.append(image.size)
+        return np.array([[1.0, 0.0]])
+
+    Indexer(extractor).index_folder(str(images_dir), str(tmp_path))
+
+    assert sizes == [(20, 30)]

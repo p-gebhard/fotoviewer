@@ -4,6 +4,7 @@ from typing import Any
 import numpy as np
 
 from fotoviewer.services.indexing.batch import ProgressCallback, draft, run_batch_indexing
+from fotoviewer.services.orientation import upright_rgb
 
 IMAGE_COLLECTION = "image"
 IMAGE_INDEX_FILENAME = "image.npz"
@@ -31,7 +32,7 @@ class Indexer:
             IMAGE_COLLECTION,
             IMAGE_INDEX_FILENAME,
             "Indexing images",
-            lambda image, rel_path: [(rel_path, self._feature_extractor(draft(image, IMAGE_DRAFT_SIZE)))],
+            lambda image, rel_path: [(rel_path, self._feature_extractor(upright_rgb(draft(image, IMAGE_DRAFT_SIZE))))],
             model_key=self._model_key,
             full=full,
             on_progress=on_progress,

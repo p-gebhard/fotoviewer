@@ -197,3 +197,43 @@ def test_classify_unknown_entries_takes_the_class_of_the_overlapping_detection(t
     reloaded = Index()
     reloaded.load(INDIVIDUALS_COLLECTION, str(tmp_path / "individuals.npz"))
     assert list(reloaded.classes(INDIVIDUALS_COLLECTION)) == ["dog", "", "cat"]
+
+
+def test_make_entries_upright_moves_boxes_of_rotated_photos(tmp_path):
+    from PIL import Image
+
+    images = tmp_path / "images"
+    images.mkdir()
+    exif = Image.Exif()
+    exif[0x0112] = 8
+    Image.new("RGB", (40, 30)).save(images / "side.jpg", exif=exif.tobytes())
+    Image.new("RGB", (40, 30)).save(images / "plain.jpg")
+    index = Index()
+    index.create(INDIVIDUALS_COLLECTION)
+    index.add_batch(INDIVIDUALS_COLLECTION, ["Rex", "Lou", "Gone"], np.zeros((3, 2)), ["dog", "cat", ""])
+    individuals_store._save_metadata(
+        str(tmp_path),
+        [
+            {"id": "a", "path": "side.jpg", "bbox": [5, 3, 17, 11]},
+            {"id": "b", "path": "plain.jpg", "bbox": [5, 3, 17, 11]},
+            {"id": "c", "path": "missing.jpg", "bbox": [0, 0, 5, 5]},
+        ],
+    )
+    crops = []
+
+    def embed(crop):
+        crops.append(crop.size)
+        return np.array([[1.0, 2.0]])
+
+    assert individuals_store.make_entries_upright(str(tmp_path), index, embed, str(images)) == 1
+
+    meta = individuals_store._load_metadata(str(tmp_path), 3)
+    assert [m["bbox"] for m in meta] == [[3, 23, 11, 35], [5, 3, 17, 11], [0, 0, 5, 5]]
+    assert [m.get("upright") for m in meta] == [True, True, None]  # the missing photo is retried
+    assert crops == [(8, 12)]
+    assert index.features(INDIVIDUALS_COLLECTION).tolist() == [[1.0, 2.0], [0.0, 0.0], [0.0, 0.0]]
+    assert list(index.files(INDIVIDUALS_COLLECTION)) == ["Rex", "Lou", "Gone"]
+    assert list(index.classes(INDIVIDUALS_COLLECTION)) == ["dog", "cat", ""]
+    # Converted once: a second run changes nothing.
+    assert individuals_store.make_entries_upright(str(tmp_path), index, embed, str(images)) == 0
+    assert crops == [(8, 12)]

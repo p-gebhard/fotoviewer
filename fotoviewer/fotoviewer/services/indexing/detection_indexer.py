@@ -2,6 +2,7 @@ from fotoviewer.services.identity import crop_detection
 from fotoviewer.services.image_processor import ImageProcessor
 from fotoviewer.services.indexing.batch import ProgressCallback, draft, run_batch_indexing
 from fotoviewer.services.object_detector.object_detector import ObjectDetector
+from fotoviewer.services.orientation import upright_rgb
 
 DETECTIONS_COLLECTION = "detections"
 DETECTIONS_INDEX_FILENAME = "detections.npz"
@@ -25,7 +26,7 @@ class DetectionIndexer:
         include_hidden: bool = False,
     ) -> dict:
         def extract(image, rel_path):
-            image = draft(image, DETECTION_DRAFT_SIZE).convert("RGB")
+            image = upright_rgb(draft(image, DETECTION_DRAFT_SIZE))
             return [
                 (
                     rel_path,

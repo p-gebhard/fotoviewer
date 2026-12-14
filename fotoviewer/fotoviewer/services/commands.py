@@ -8,6 +8,7 @@ from fotoviewer.services.image_processor import ImageProcessor
 from fotoviewer.services.indexing.index import Index
 from fotoviewer.services.object_detector.object_detector import ObjectDetector
 from fotoviewer.services.object_detector.visualizer import render_bboxes
+from fotoviewer.services.orientation import upright_rgb
 from fotoviewer.services.search import TEXT_SEARCH_RESULT_LIMIT, rank_by_text
 
 
@@ -18,7 +19,7 @@ def detect_objects_in_image(
     image_b64: str,
     identity_threshold: float,
 ) -> dict:
-    image = Image.open(BytesIO(base64.b64decode(image_b64))).convert("RGB")
+    image = upright_rgb(Image.open(BytesIO(base64.b64decode(image_b64))))
     detections = object_detector.detect(image)
     detections = identify_detections(image_processor, individuals_index, image, detections, identity_threshold)
     render_bboxes(image, detections)
@@ -31,7 +32,7 @@ def detect_objects_in_image(
 
 
 def search_similar_images(image_processor: ImageProcessor, image_index: Index, image_b64: str) -> list[dict]:
-    image = Image.open(BytesIO(base64.b64decode(image_b64)))
+    image = upright_rgb(Image.open(BytesIO(base64.b64decode(image_b64))))
     features = image_processor.compute_image_features(image)
     return image_index.search("image", features, 100)
 
