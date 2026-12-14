@@ -16,6 +16,24 @@
       {% if not overview.years and not overview.undated_count %}
         <p class="empty-state">{{ t("timeline.empty") }}</p>
       {% endif %}
+      {% if on_this_day %}
+        <section class="card on-this-day">
+          <h3>{{ t("timeline.on_this_day") }}</h3>
+          {% for group in on_this_day %}
+            <h4 class="on-this-day-year">
+              <a href="/timeline?year={{ group.year }}&month={{ group.day.month }}#day-{{ group.day.isoformat() }}">{{ t("timeline.one_year_ago", year=group.year) if group.years_ago == 1 else t("timeline.years_ago", count=group.years_ago, year=group.year) }}</a>
+              <span class="person-count">{{ t("timeline.photo_count", count=group.photos | length) }}</span>
+            </h4>
+            <div class="results-grid">
+              {% for photo in group.photos %}
+                <a href="/image?path={{ photo | urlencode }}">
+                  <img class="simimg" src="/thumbnails?path={{ photo | urlencode }}" loading="lazy" alt="">
+                </a>
+              {% endfor %}
+            </div>
+          {% endfor %}
+        </section>
+      {% endif %}
       {% for year in overview.years %}
         <h3 class="section-title">{{ year.year }} <span class="person-count">{{ t("timeline.photo_count", count=year.count) }}</span></h3>
         <div class="month-grid">
@@ -46,7 +64,7 @@
         {% else %}<span></span>{% endif %}
       </div>
       {% for day in days %}
-        <h3 class="section-title">
+        <h3 class="section-title"{% if day.day %} id="{{ day_anchor(day.day) }}"{% endif %}>
           {% if day.day %}{{ t("timeline.day_title", day=day.day.day, month=month_name(day.day.month), year=day.day.year) }}{% else %}{{ t("timeline.day_unknown") }}{% endif %}
         </h3>
         <div class="results-grid">

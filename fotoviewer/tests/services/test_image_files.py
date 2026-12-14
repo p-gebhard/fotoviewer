@@ -107,3 +107,28 @@ def test_invalidate_clears_cached_entry(tmp_path):
 
     for include_hidden in (False, True):
         assert len(find_image_paths(str(tmp_path), include_hidden=include_hidden)) == 2
+
+
+def test_folder_neighbours(tmp_path):
+    from fotoviewer.services.image_files import folder_neighbours
+
+    folder = tmp_path / "trip"
+    folder.mkdir()
+    for name in ("b.jpg", "a.jpg", "c.png", ".hidden.jpg", "notes.txt"):
+        (folder / name).write_bytes(b"x")
+    (folder / "sub.jpg").mkdir()  # a folder, not a photo
+
+    assert folder_neighbours(str(tmp_path), "trip/a.jpg") == (None, "trip/b.jpg")
+    assert folder_neighbours(str(tmp_path), "trip/b.jpg") == ("trip/a.jpg", "trip/c.png")
+    assert folder_neighbours(str(tmp_path), "trip/c.png") == ("trip/b.jpg", None)
+    assert folder_neighbours(str(tmp_path), "trip/gone.jpg") == (None, None)
+    assert folder_neighbours(str(tmp_path), "missing/a.jpg") == (None, None)
+
+
+def test_folder_neighbours_top_level(tmp_path):
+    from fotoviewer.services.image_files import folder_neighbours
+
+    (tmp_path / "x.jpg").write_bytes(b"x")
+    (tmp_path / "y.jpg").write_bytes(b"x")
+
+    assert folder_neighbours(str(tmp_path), "x.jpg") == (None, "y.jpg")

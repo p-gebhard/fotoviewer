@@ -5,7 +5,9 @@ Photos whose date is known only to the year are listed under month 0 ("unknown m
 that year; photos known only to the month are listed under day None ("unknown day").
 """
 
+import calendar
 import os
+from datetime import date
 from itertools import groupby
 
 from fotoviewer.services.capture_dates import CaptureDate, resolve_capture_date
@@ -86,6 +88,43 @@ def photos_of_month(
 
 def undated_photos(images_path: str, date_cache: DateCache, include_hidden: bool = False) -> list[str]:
     return dated_photos(images_path, date_cache, include_hidden)[1]
+
+
+def position(taken: CaptureDate) -> dict:
+    """Where a photo is listed in the timeline: year, month (0 = unknown) and the day
+    anchor within the month page (None if the day is unknown)."""
+    day = _day(taken)
+    return {"year": taken.taken.year, "month": _month(taken), "anchor": day_anchor(day) if day else None}
+
+
+def day_anchor(day: date) -> str:
+    return f"day-{day.isoformat()}"
+
+
+def _same_day_of_year(day: date, today: date) -> bool:
+    if (day.month, day.day) == (today.month, today.day):
+        return True
+    # Photos of 29 February show up on 28 February in years without one.
+    return (day.month, day.day) == (2, 29) and (today.month, today.day) == (2, 28) and not calendar.isleap(today.year)
+
+
+def on_this_day(
+    images_path: str, date_cache: DateCache, today: date, include_hidden: bool = False, photos: Photos | None = None
+) -> list[dict]:
+    """Photos taken on today's day and month in earlier years, newest year first:
+    [{"year", "years_ago", "day", "photos"}]. Only photos whose day is known count.
+    photos: as in timeline_overview."""
+    dated, _ = photos or dated_photos(images_path, date_cache, include_hidden)
+    matches = [
+        (taken.taken, path)
+        for taken, path in dated
+        if (day := _day(taken)) is not None and day.year < today.year and _same_day_of_year(day, today)
+    ]
+    matches.sort(key=lambda item: (-item[0].year, item[0], item[1]))
+    return [
+        {"year": year, "years_ago": today.year - year, "day": items[0][0].date(), "photos": [p for _, p in items]}
+        for year, items in ((year, list(group)) for year, group in groupby(matches, key=lambda item: item[0].year))
+    ]
 
 
 def adjacent_months(overview: dict, year: int, month: int) -> tuple[tuple[int, int] | None, tuple[int, int] | None]:

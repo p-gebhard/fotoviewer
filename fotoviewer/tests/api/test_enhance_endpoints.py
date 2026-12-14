@@ -214,10 +214,21 @@ def test_detail_page_loads_versioned_scripts_with_page_config(client, tmp_path):
     html = client.get("/image", params={"path": 'a "b".jpg'}).text
 
     config = json.loads(re.search(r"const DETAIL_PAGE = (.*?);\n", html, re.S).group(1))
-    assert config == {"path": 'a "b".jpg', "width": 40, "height": 30, "maxOutputMegapixels": 100}
+    assert config == {
+        "path": 'a "b".jpg',
+        "width": 40,
+        "height": 30,
+        "maxOutputMegapixels": 100,
+        "folderNeighbours": {"previous": None, "next": None},
+    }
 
     scripts = re.findall(r'<script src="(/static/[^"]+)"', html)
-    assert [s.split("?")[0] for s in scripts] == ["/static/image_detail.js", "/static/photo_editor.js"]
+    assert [s.split("?")[0] for s in scripts] == [
+        "/static/photo_sequence.js",
+        "/static/photo_navigation.js",
+        "/static/image_detail.js",
+        "/static/photo_editor.js",
+    ]
     for src in scripts:
         assert re.search(r"\?v=\d+$", src)
         response = client.get(src)

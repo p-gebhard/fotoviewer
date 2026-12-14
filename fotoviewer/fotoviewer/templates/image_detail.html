@@ -1,7 +1,14 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <a href="/" class="back-link">{{ t("detail.back") }}</a>
+    <div class="detail-top">
+      <a href="/" class="back-link" id="back_link">{{ t("detail.back") }}</a>
+      <nav class="photo-nav" aria-label="{{ t('detail.photo_nav') }}">
+        <a id="previous_photo" class="photo-nav-link" hidden title="{{ t('detail.previous_hint') }}">← {{ t("detail.previous") }}</a>
+        <span id="photo_position" class="photo-position"></span>
+        <a id="next_photo" class="photo-nav-link" hidden title="{{ t('detail.next_hint') }}">{{ t("detail.next") }} →</a>
+      </nav>
+    </div>
     <h2 class="filename">{{ metadata.path }}</h2>
 
     <div class="detail-layout">
@@ -109,6 +116,9 @@
             <dd>
               {% if capture %}
                 {% set d = capture.taken %}
+                {% set pos = timeline_position %}
+                <a href="/timeline?year={{ pos.year }}&month={{ pos.month }}{% if pos.anchor %}#{{ pos.anchor }}{% endif %}"
+                   title="{{ t('detail.show_in_timeline') }}">
                 {% if capture.precision == "time" %}
                   {{ t("date.day", day="%02d" % d.day, month="%02d" % d.month, year=d.year) }} {{ "%02d:%02d" % (d.hour, d.minute) }}
                 {% elif capture.precision == "day" %}
@@ -117,7 +127,7 @@
                   {{ t("date.month", month="%02d" % d.month, year=d.year) }}
                 {% else %}
                   {{ d.year }}
-                {% endif %}
+                {% endif %}</a>
                 {% if capture.source != "exif" %}<span class="date-note">{{ t("detail.date_source_" ~ capture.source) }}</span>{% endif %}
                 {% if capture.reliability == "low" %}<span class="date-note warning">{{ t("detail.date_conflict", year=capture.folder_year) }}</span>{% endif %}
               {% else %}
@@ -148,8 +158,10 @@
         "width": metadata.width,
         "height": metadata.height,
         "maxOutputMegapixels": max_output_megapixels,
+        "folderNeighbours": folder_neighbours,
       } | tojson }};
     </script>
+    <script src="{{ static_url('photo_navigation.js') }}"></script>
     <script src="{{ static_url('image_detail.js') }}"></script>
     <script src="{{ static_url('photo_editor.js') }}"></script>
 {% endblock %}

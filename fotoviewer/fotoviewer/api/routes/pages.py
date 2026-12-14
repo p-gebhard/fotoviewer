@@ -12,9 +12,10 @@ from fotoviewer.api.dependencies import (
     get_library_filter_dependency,
 )
 from fotoviewer.services.capture_dates import capture_date
-from fotoviewer.services.image_files import ImageNotFoundError
+from fotoviewer.services.image_files import ImageNotFoundError, folder_neighbours
 from fotoviewer.services.indexing.index import Index
 from fotoviewer.services.restoration import MAX_OUTPUT_MEGAPIXELS
+from fotoviewer.services.timeline import position
 
 router = APIRouter()
 
@@ -37,13 +38,18 @@ def _capture_or_none(request: Request, path: str):
 
 @router.get("/image", response_class=HTMLResponse)
 def image_detail(request: Request, metadata: dict = Depends(get_image_metadata_or_404)):
+    settings = request.app.state.settings
+    capture = _capture_or_none(request, metadata["path"])
+    previous, following = folder_neighbours(settings.images_path, metadata["path"], settings.include_hidden)
     return request.app.state.templates.TemplateResponse(
         request,
         "image_detail.html",
         {
             "metadata": metadata,
             "tags": request.app.state.tag_service.tags_of(metadata["path"]),
-            "capture": _capture_or_none(request, metadata["path"]),
+            "capture": capture,
+            "timeline_position": position(capture) if capture else None,
+            "folder_neighbours": {"previous": previous, "next": following},
             "restoration_tools": request.app.state.restorer.tool_overview(),
             "max_output_megapixels": MAX_OUTPUT_MEGAPIXELS,
         },

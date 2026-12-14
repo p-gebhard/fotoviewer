@@ -86,3 +86,30 @@ def _walk_image_paths(root: str, include_hidden: bool) -> list[str]:
                 continue
             image_paths.append(os.path.join(dirpath, filename))
     return image_paths
+
+
+def folder_neighbours(
+    images_path: str, relative_path: str, include_hidden: bool = False
+) -> tuple[str | None, str | None]:
+    """(previous, next) photo in the same folder, by file name, as relative paths; for
+    browsing photo by photo when the photo was not opened from a list."""
+    folder = os.path.dirname(relative_path)
+    try:
+        entries = os.scandir(os.path.join(images_path, folder))
+    except OSError:
+        return None, None
+    with entries:
+        names = sorted(
+            entry.name
+            for entry in entries
+            if os.path.splitext(entry.name.lower())[1] in IMAGE_EXTENSIONS
+            and not is_excluded_name(entry.name, include_hidden)
+            and entry.is_file()
+        )
+    name = os.path.basename(relative_path)
+    if name not in names:
+        return None, None
+    position = names.index(name)
+    previous = names[position - 1] if position > 0 else None
+    following = names[position + 1] if position + 1 < len(names) else None
+    return tuple(os.path.join(folder, n) if n else None for n in (previous, following))

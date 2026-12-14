@@ -76,3 +76,32 @@ def test_year_filter_shows_progress_while_dates_are_read(client, tmp_path, fake_
     assert "<progress" not in client.get("/filter").text  # no year range: dates not needed
     html = client.get("/filter", params={"year_from": "2022"}).text
     assert "<progress" in html
+
+
+def test_overview_shows_photos_of_this_day_in_earlier_years(client, tmp_path):
+    from datetime import date
+
+    today = date.today()
+    if (today.month, today.day) == (2, 29):
+        pytest.skip("no earlier year has this day in a simple way")
+    make_photo(tmp_path / "memory.jpg", f"{today.year - 2}:{today.month:02}:{today.day:02} 12:00:00")
+    make_photo(tmp_path / "recent.jpg", f"{today.year}:{today.month:02}:{today.day:02} 12:00:00")
+
+    html = client.get("/timeline").text
+
+    section = html.split('class="card on-this-day"')[1].split("</section>")[0]
+    assert "memory.jpg" in section and "recent.jpg" not in section
+    assert f"day-{today.year - 2}-{today.month:02}-{today.day:02}" in section
+
+
+def test_overview_without_memories_has_no_section(client, library):
+    from datetime import date
+
+    if (date.today().month, date.today().day) in ((5, 1), (12, 24)):  # the library's days
+        pytest.skip("today is one of the library's days")
+    assert "on-this-day" not in client.get("/timeline").text
+
+
+def test_month_view_has_day_anchors(client, library):
+    html = client.get("/timeline", params={"year": 2024, "month": 12}).text
+    assert 'id="day-2024-12-24"' in html

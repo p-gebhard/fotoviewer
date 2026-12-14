@@ -1,4 +1,5 @@
 import os
+from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -11,6 +12,8 @@ from fotoviewer.services.image_files import find_image_paths
 from fotoviewer.services.timeline import (
     adjacent_months,
     dated_photos,
+    day_anchor,
+    on_this_day,
     photos_of_month,
     timeline_overview,
     undated_photos,
@@ -55,7 +58,12 @@ def timeline(
             days=photos_of_month(images_path, date_cache, year, month, include_hidden, photos),
             previous=previous,
             following=following,
+            day_anchor=day_anchor,
         )
     else:
-        context.update(overview=timeline_overview(images_path, date_cache, include_hidden))
+        photos = dated_photos(images_path, date_cache, include_hidden)
+        context.update(
+            overview=timeline_overview(images_path, date_cache, include_hidden, photos),
+            on_this_day=on_this_day(images_path, date_cache, date.today(), include_hidden, photos),
+        )
     return request.app.state.templates.TemplateResponse(request, "timeline.html", context)

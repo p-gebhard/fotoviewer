@@ -12,7 +12,10 @@
     <div class="page">
       <header class="app-header">
         <a href="/" class="brand">📷 Foto Viewer</a>
-        <nav class="main-nav">
+        <button type="button" class="menu-toggle secondary" aria-controls="main_nav" aria-expanded="false"
+                aria-label="{{ t('nav.menu') }}"
+                onclick="this.setAttribute('aria-expanded', document.getElementById('main_nav').classList.toggle('open'))">☰</button>
+        <nav class="main-nav" id="main_nav">
           <div class="nav-group">
             <span class="nav-group-label">{{ t("nav.browse") }}</span>
             <a href="/" class="{{ 'active' if active_page == 'search' }}">{{ t("nav.search") }}</a>
@@ -47,6 +50,7 @@
         return text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? params[name] : match));
       }
     </script>
+    <script src="{{ static_url('photo_sequence.js') }}"></script>
     {% block scripts %}{% endblock %}
   </body>
 </html>

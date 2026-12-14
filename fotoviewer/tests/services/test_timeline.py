@@ -85,3 +85,46 @@ def test_overview_and_month_reuse_precomputed_photos(tmp_path):
         ["b.jpg", "sub/c.jpg"],
         ["a.jpg"],
     ]
+
+
+def test_on_this_day_earlier_years_newest_first(tmp_path):
+    from fotoviewer.services.timeline import on_this_day
+
+    make_photo(tmp_path / "a.jpg", "2020:12:14 10:00:00")
+    make_photo(tmp_path / "b.jpg", "2020:12:14 09:00:00")
+    make_photo(tmp_path / "c.jpg", "2023:12:14 18:00:00")
+    make_photo(tmp_path / "today.jpg", "2026:12:14 08:00:00")  # this year: not a memory
+    make_photo(tmp_path / "other.jpg", "2023:12:15 08:00:00")
+    make_photo(tmp_path / "2019.12 Advent" / "month_only.jpg")  # day unknown
+
+    groups = on_this_day(str(tmp_path), DateCache(), date(2026, 12, 14))
+
+    assert [(g["year"], g["years_ago"], g["photos"]) for g in groups] == [
+        (2023, 3, ["c.jpg"]),
+        (2020, 6, ["b.jpg", "a.jpg"]),
+    ]
+    assert groups[0]["day"] == date(2023, 12, 14)
+
+
+def test_on_this_day_shows_leap_day_on_28_february(tmp_path):
+    from fotoviewer.services.timeline import on_this_day
+
+    make_photo(tmp_path / "leap.jpg", "2024:02:29 12:00:00")
+
+    assert [g["photos"] for g in on_this_day(str(tmp_path), DateCache(), date(2025, 2, 28))] == [["leap.jpg"]]
+    assert on_this_day(str(tmp_path), DateCache(), date(2028, 2, 28)) == []  # 2028 has its own 29th
+
+
+def test_position_in_timeline():
+    from datetime import datetime
+
+    from fotoviewer.services.capture_dates import CaptureDate, PartialDate
+    from fotoviewer.services.timeline import position
+
+    assert position(CaptureDate(datetime(2023, 5, 2, 10), "exif", "high")) == {
+        "year": 2023,
+        "month": 5,
+        "anchor": "day-2023-05-02",
+    }
+    year_only = CaptureDate(datetime(2007, 1, 1), "folder", "medium", PartialDate(2007))
+    assert position(year_only) == {"year": 2007, "month": 0, "anchor": None}
