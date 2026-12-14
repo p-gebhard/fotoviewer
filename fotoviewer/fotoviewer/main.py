@@ -35,6 +35,7 @@ from fotoviewer.services.indexing.detection_indexer import DETECTIONS_COLLECTION
 from fotoviewer.services.indexing.face_indexer import FACES_COLLECTION, FACES_INDEX_FILENAME
 from fotoviewer.services.indexing.index import Index
 from fotoviewer.services.indexing.indexer import IMAGE_COLLECTION
+from fotoviewer.services.individuals_store import classify_unknown_entries
 from fotoviewer.services.object_detector.object_detector import ObjectDetector
 from fotoviewer.services.people import PEOPLE_FILENAME, PeopleService, PeopleStore
 from fotoviewer.services.reindex import hide_excluded_entries
@@ -68,6 +69,17 @@ async def lifespan(app: FastAPI):
     app.state.individuals_index.load_or_create(
         INDIVIDUALS_COLLECTION, str(Path(settings.index_dir) / "individuals.npz")
     )
+
+    # References saved before object classes were recorded get theirs once (a few seconds).
+    classified = classify_unknown_entries(
+        settings.index_dir,
+        app.state.individuals_index,
+        app.state.object_detector.detect,
+        settings.images_path,
+        settings.include_hidden,
+    )
+    if classified:
+        print(f"Recorded the object class of {classified} individual reference(s)")
 
     app.state.detections_index = Index()
     app.state.detections_index.load_or_create(DETECTIONS_COLLECTION, str(Path(settings.index_dir) / "detections.npz"))

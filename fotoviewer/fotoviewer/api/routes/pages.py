@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 
 from fotoviewer.api.dependencies import (
     get_data_overview_dependency,
@@ -20,7 +20,13 @@ from fotoviewer.services.timeline import position
 router = APIRouter()
 
 
-@router.get("/", response_class=HTMLResponse)
+@router.get("/")
+def start_page():
+    """The timeline is the start page."""
+    return RedirectResponse("/timeline")
+
+
+@router.get("/search", response_class=HTMLResponse)
 def index(request: Request, image_index: Index = Depends(get_image_index_from_request)):
     index_empty = not image_index.exists("image") or image_index.num_features("image") == 0
     return request.app.state.templates.TemplateResponse(

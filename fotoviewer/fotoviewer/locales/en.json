@@ -271,6 +271,7 @@
   "individuals.no_image": "No image",
   "individuals.rename_reference": "Rename reference",
   "individuals.delete_reference": "Delete reference",
+  "individuals.object_class_hint": "Object class this reference was tagged as; only objects of the same class are compared with it (? = unknown: compared with all)",
   "individuals.empty": "No individuals tagged yet. Detect objects on an image detail page and click a box to name it.",
   "js.individuals.action_failed": "Action failed",
   "js.individuals.confirm_delete_group": "Really delete all references for \"{name}\"?",

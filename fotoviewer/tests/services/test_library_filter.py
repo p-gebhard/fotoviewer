@@ -164,3 +164,20 @@ def test_filter_library_combines_folder_and_individual_filters():
     )
 
     assert result == ["Urlaub/a.jpg"]
+
+
+def test_filter_library_individual_only_matches_detections_of_its_class():
+    image_index = make_image_index(["dog.jpg", "car.jpg"])
+    individuals_index = Index()
+    individuals_index.create(INDIVIDUALS_COLLECTION)
+    individuals_index.add(INDIVIDUALS_COLLECTION, "Lou", unit(np.array([[1.0, 0.0]])), "dog")
+    detections_index = Index()
+    detections_index.create(DETECTIONS_COLLECTION)
+    same_look = unit(np.array([1.0, 0.0]))
+    detections_index.add_batch(
+        DETECTIONS_COLLECTION, ["dog.jpg", "car.jpg"], np.array([same_look, same_look]), ["dog", "car"]
+    )
+
+    result = filter_library(image_index, individuals_index, detections_index, "/unused", 0.75, individual="Lou")
+
+    assert result == ["dog.jpg"]

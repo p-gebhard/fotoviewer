@@ -12,6 +12,9 @@ class RegisterIndividualRequest(BaseModel):
     path: str
     bbox: list[float]
     name: str
+    # Object class the detector gave the box (e.g. "dog"); only objects of the same class
+    # are later compared with this reference.
+    object_class: str = ""
 
     @field_validator("bbox")
     @classmethod

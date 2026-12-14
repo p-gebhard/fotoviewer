@@ -26,10 +26,11 @@ def image_model_key(image_processor: ImageProcessor) -> str:
 
 
 def detection_model_key(object_detector: ObjectDetector, image_processor: ImageProcessor) -> str:
-    # Detection entries depend on the detector, its score threshold and the crop embedding model.
+    # Detection entries depend on the detector, its score threshold and the crop embedding
+    # model; "classes" marks indices that store each detection's object class.
     return (
         f"{object_detector.model_name}|{object_detector.threshold}|{image_processor.model_name}"
-        f"|draft{DETECTION_DRAFT_SIZE}"
+        f"|draft{DETECTION_DRAFT_SIZE}|classes"
     )
 
 

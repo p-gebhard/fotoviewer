@@ -183,3 +183,18 @@ def test_delete_individual_group(client, fake_services, tmp_path):
 
     assert response.status_code == 204
     assert fake_services["individuals_index"].num_features(INDIVIDUALS_COLLECTION) == 0
+
+
+def test_create_individual_records_object_class_and_page_shows_it(client, fake_services, tmp_path):
+    Image.new("RGB", (50, 50)).save(tmp_path / "photo.jpg")
+    fake_services["image_processor"].compute_image_features.return_value = np.array([[1.0, 0.0]])
+
+    response = client.post(
+        "/api/individuals",
+        json={"path": "photo.jpg", "bbox": [0, 0, 10, 10], "name": "Rex", "object_class": "dog"},
+    )
+
+    assert response.status_code == 204
+    assert list(fake_services["individuals_index"].classes(INDIVIDUALS_COLLECTION)) == ["dog"]
+    assert 'class="individual-class"' in client.get("/individuals").text
+    assert ">dog</span>" in client.get("/individuals").text

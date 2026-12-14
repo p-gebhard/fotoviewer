@@ -22,6 +22,7 @@
                 {% else %}
                   <div class="individual-thumb-placeholder">{{ t("individuals.no_image") }}</div>
                 {% endif %}
+                <span class="individual-class" title="{{ t('individuals.object_class_hint') }}">{{ entry.object_class or "?" }}</span>
                 <div class="thumb-actions">
                   <button class="thumb-rename" title="{{ t('individuals.rename_reference') }}">✎</button>
                   <button class="danger thumb-delete" title="{{ t('individuals.delete_reference') }}">×</button>

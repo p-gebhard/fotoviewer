@@ -192,3 +192,27 @@ def test_creates_missing_output_directory(tmp_path):
     index(images, tmp_path / "does" / "not" / "exist", CountingExtract())
 
     assert load_files(tmp_path / "does" / "not" / "exist") == ["a.jpg"]
+
+
+def test_object_classes_are_stored_and_kept_for_unchanged_photos(tmp_path):
+    images, out = tmp_path / "images", tmp_path / "out"
+    make_image(images / "a.jpg")
+    calls = []
+
+    def extract(image, rel_path):
+        calls.append(rel_path)
+        return [(rel_path, np.array([[1.0, 0.0]]), "dog"), (rel_path, np.array([[0.0, 1.0]]), "car")]
+
+    index(images, out, extract)
+    make_image(images / "b.jpg")
+    index(images, out, extract)
+
+    loaded = Index()
+    loaded.load("image", str(out / "image.npz"))
+    assert calls == ["a.jpg", "b.jpg"]  # a.jpg was reused, with its classes
+    assert sorted(zip(map(str, loaded.files("image")), map(str, loaded.classes("image")), strict=True)) == [
+        ("a.jpg", "car"),
+        ("a.jpg", "dog"),
+        ("b.jpg", "car"),
+        ("b.jpg", "dog"),
+    ]

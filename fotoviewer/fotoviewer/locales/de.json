@@ -271,6 +271,7 @@
   "individuals.no_image": "Kein Bild",
   "individuals.rename_reference": "Referenz umbenennen",
   "individuals.delete_reference": "Referenz löschen",
+  "individuals.object_class_hint": "Objektklasse, als die diese Referenz markiert wurde; nur Objekte derselben Klasse werden damit verglichen (? = unbekannt: Vergleich mit allen)",
   "individuals.empty": "Noch keine Individuen getaggt. Auf einer Bilddetailseite Objekte erkennen und eine Box anklicken, um zu benennen.",
   "js.individuals.action_failed": "Aktion fehlgeschlagen",
   "js.individuals.confirm_delete_group": "Alle Referenzen für \"{name}\" wirklich löschen?",

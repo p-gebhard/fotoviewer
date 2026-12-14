@@ -7,7 +7,7 @@ from PIL import Image
     [("en", "Search", "Suche"), ("de", "Suche", "Search for a subject")],
 )
 def test_pages_render_in_configured_language(client, language, expected, unexpected):
-    response = client.get("/")
+    response = client.get("/search")
 
     assert f'<html lang="{language}">' in response.text
     assert expected in response.text
@@ -22,7 +22,9 @@ def test_js_messages_are_embedded_in_configured_language(client, language):
 
 
 @pytest.mark.parametrize("language", ["en", "de"])
-@pytest.mark.parametrize("path", ["/", "/folders", "/sources", "/duplicates", "/individuals", "/filter", "/import"])
+@pytest.mark.parametrize(
+    "path", ["/", "/search", "/timeline", "/folders", "/sources", "/duplicates", "/individuals", "/filter", "/import"]
+)
 def test_all_pages_render_in_all_languages(client, language, path):
     assert client.get(path).status_code == 200
 

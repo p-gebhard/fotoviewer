@@ -148,3 +148,52 @@ def test_get_entry_raises_for_unknown_id(tmp_path):
 
     with pytest.raises(IndividualEntryNotFoundError):
         individuals_store.get_entry(str(tmp_path), index, "does-not-exist")
+
+
+def test_rename_and_delete_keep_object_classes(tmp_path):
+    index = Index()
+    index.create(INDIVIDUALS_COLLECTION)
+    index.add_batch(INDIVIDUALS_COLLECTION, ["Rex", "Mia", "Rex"], np.eye(3)[:, :2], ["dog", "cat", "sofa"])
+    individuals_store._save_metadata(
+        str(tmp_path), [{"id": i, "path": f"{i}.jpg", "bbox": [0, 0, 1, 1]} for i in ("a", "b", "c")]
+    )
+
+    individuals_store.rename_group(str(tmp_path), index, "Mia", "Lilly")
+    individuals_store.delete_entry(str(tmp_path), index, "c")
+
+    assert list(index.files(INDIVIDUALS_COLLECTION)) == ["Rex", "Lilly"]
+    assert list(index.classes(INDIVIDUALS_COLLECTION)) == ["dog", "cat"]
+    groups = individuals_store.list_individuals(str(tmp_path), index)
+    assert [e["object_class"] for g in groups for e in g["entries"]] == ["dog", "cat"]
+
+
+def test_classify_unknown_entries_takes_the_class_of_the_overlapping_detection(tmp_path):
+    from PIL import Image
+
+    images = tmp_path / "images"
+    images.mkdir()
+    Image.new("RGB", (100, 100)).save(images / "rex.jpg")
+    index = Index()
+    index.create(INDIVIDUALS_COLLECTION)
+    index.add_batch(INDIVIDUALS_COLLECTION, ["Rex", "Gone", "Known"], np.eye(3)[:, :2], ["", "", "cat"])
+    individuals_store._save_metadata(
+        str(tmp_path),
+        [
+            {"id": "a", "path": "rex.jpg", "bbox": [10, 10, 50, 50]},
+            {"id": "b", "path": "missing.jpg", "bbox": [0, 0, 5, 5]},
+            {"id": "c", "path": "rex.jpg", "bbox": [0, 0, 5, 5]},
+        ],
+    )
+    calls = []
+
+    def detect(image):
+        calls.append(image.size)
+        return [{"label": "sofa", "bbox": [0, 0, 100, 100]}, {"label": "dog", "bbox": [11, 10, 50, 52]}]
+
+    assert individuals_store.classify_unknown_entries(str(tmp_path), index, detect, str(images)) == 1
+
+    assert list(index.classes(INDIVIDUALS_COLLECTION)) == ["dog", "", "cat"]
+    assert len(calls) == 1  # known classes and missing photos are skipped
+    reloaded = Index()
+    reloaded.load(INDIVIDUALS_COLLECTION, str(tmp_path / "individuals.npz"))
+    assert list(reloaded.classes(INDIVIDUALS_COLLECTION)) == ["dog", "", "cat"]

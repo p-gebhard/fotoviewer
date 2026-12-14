@@ -50,10 +50,11 @@ By default the app only binds to `127.0.0.1` and has **no authentication** — a
 
 | Route | Content |
 |---|---|
-| `/` | Semantic text/image search |
-| `/image?path=...` | Detail page: metadata, object detection, tagging individuals, photo editing |
+| `/` | Start page: redirects to the timeline |
+| `/timeline` | Photos by year, month and day of capture, and photos taken on this day in earlier years (see below) |
+| `/search` | Semantic text/image search |
+| `/image?path=...` | Detail page: metadata, object detection, tagging individuals, photo editing; step to the previous/next photo of the list it was opened from (or of its folder) with buttons, arrow keys or swipes |
 | `/folders` | File browser for the configured photo library |
-| `/timeline` | Photos by year, month and day of capture (see below) |
 | `/people` | Recognized people and suggestions for unnamed faces; `/person?name=...` shows all photos of a person (see below) |
 | `/sources` | Overview of indices, models and thresholds; manual reindexing of the library |
 | `/individuals` | Manage the gallery of individuals (rename, delete) |
@@ -156,7 +157,7 @@ When a photo was taken is determined from, in this order: the EXIF capture date,
 
 ## Timeline (`/timeline`)
 
-Shows the library grouped by year and month of the capture date (from the date cache, see below), with a cover photo per month; a month shows its photos by day, with links to the previous and next month. Photos without a capture date are listed separately ([fotoviewer/services/timeline.py](fotoviewer/services/timeline.py)).
+Shows the library grouped by year and month of the capture date (from the date cache, see below), with a cover photo per month; a month shows its photos by day, with links to the previous and next month. At the top, "On this day" shows the photos taken on today's day and month in earlier years. The capture date on a photo's detail page links to its day in the timeline. Photos without a capture date are listed separately ([fotoviewer/services/timeline.py](fotoviewer/services/timeline.py)).
 
 The capture date of a photo is read once and cached. Reading it the first time is limited by the disk (roughly 20 ms per photo, i.e. several minutes for 10,000 photos), so if many dates are still missing, the timeline — and `/filter` with a year range — reads them in the background and shows a progress bar until done. To fill the cache ahead of time (every reindex does this as well):
 

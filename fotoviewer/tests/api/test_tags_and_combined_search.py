@@ -43,5 +43,5 @@ def test_combined_search_filters_then_ranks(client, library, fake_services):
 
 
 def test_search_page_has_refine_link(client):
-    html = client.get("/").text
+    html = client.get("/search").text
     assert 'id="refine_link"' in html

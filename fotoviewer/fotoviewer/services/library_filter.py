@@ -2,7 +2,7 @@ from pathlib import Path
 
 from fotoviewer.services.capture_dates import capture_date
 from fotoviewer.services.date_cache import DateCache
-from fotoviewer.services.identity import identify_embedding
+from fotoviewer.services.identity import identify_embeddings
 from fotoviewer.services.image_files import ImageNotFoundError
 from fotoviewer.services.indexing.detection_indexer import DETECTIONS_COLLECTION
 from fotoviewer.services.indexing.index import Index
@@ -16,18 +16,17 @@ def _in_folder(file_path: str, folder: str) -> bool:
 
 
 def _matched_individuals(detections_index: Index, individuals_index: Index, name: str, threshold: float) -> set[str]:
-    if not detections_index.exists(DETECTIONS_COLLECTION):
+    if not detections_index.exists(DETECTIONS_COLLECTION) or detections_index.num_features(DETECTIONS_COLLECTION) == 0:
         return set()
 
     files = detections_index.files(DETECTIONS_COLLECTION)
-    features = detections_index.features(DETECTIONS_COLLECTION)
-
-    matched = set()
-    for file, embedding in zip(files, features, strict=True):
-        identity, _ = identify_embedding(individuals_index, embedding.reshape(1, -1), threshold)
-        if identity == name:
-            matched.add(str(file))
-    return matched
+    identities = identify_embeddings(
+        individuals_index,
+        detections_index.features(DETECTIONS_COLLECTION),
+        detections_index.classes(DETECTIONS_COLLECTION),
+        threshold,
+    )
+    return {str(file) for file, (identity, _) in zip(files, identities, strict=True) if identity == name}
 
 
 def _year_of(date_cache: DateCache, images_path: str, file_path: str) -> int | None:

@@ -58,14 +58,15 @@ def run_batch_indexing(
     collection: str,
     filename: str,
     desc: str,
-    extract: Callable[[Image.Image, str], list[tuple[str, np.ndarray]]],
+    extract: Callable[[Image.Image, str], list[tuple]],
     model_key: str = "",
     full: bool = False,
     on_progress: ProgressCallback | None = None,
     include_hidden: bool = False,
 ) -> dict:
     """Walks images_path, calls extract(image, rel_path) per photo to get zero or more
-    (label, feature) entries, and writes them into a single batch-saved Index collection.
+    (label, feature) or (label, feature, object class) entries, and writes them into a
+    single batch-saved Index collection.
 
     Incremental by default: a manifest next to the index file records mtime and size of
     every successfully processed photo. Photos whose stamp is unchanged keep their
@@ -95,6 +96,7 @@ def run_batch_indexing(
 
     labels: list[str] = []
     features: list[np.ndarray] = []
+    classes: list[str] = []
     new_manifest: dict[str, list[int]] = {}
     removed = 0
 
@@ -104,10 +106,14 @@ def run_batch_indexing(
 
         previous = Index()
         previous.load(collection, index_file)
-        for label, feature in zip(previous.files(collection), previous.features(collection), strict=True):
+        previous_entries = zip(
+            previous.files(collection), previous.features(collection), previous.classes(collection), strict=True
+        )
+        for label, feature, object_class in previous_entries:
             if str(label) in unchanged:
                 labels.append(str(label))
                 features.append(feature.reshape(1, -1))
+                classes.append(str(object_class))
         for rel in unchanged:
             new_manifest[rel] = current_stamps[rel]
 
@@ -119,9 +125,10 @@ def run_batch_indexing(
     for done, rel_path in enumerate(tqdm(to_process, desc=desc, unit="image"), start=1):
         try:
             with Image.open(os.path.join(images_path, rel_path)) as image:
-                for label, feature in extract(image, rel_path):
+                for label, feature, *object_class in extract(image, rel_path):
                     labels.append(label)
                     features.append(feature)
+                    classes.append(object_class[0] if object_class else "")
             new_manifest[rel_path] = current_stamps[rel_path]
         except Exception as e:
             # Not recorded in the manifest, so it is retried on the next run.
@@ -132,7 +139,7 @@ def run_batch_indexing(
     index = Index()
     index.create(collection)
     if features:
-        index.add_batch(collection, labels, np.vstack(features))
+        index.add_batch(collection, labels, np.vstack(features), classes)
     index.save(collection, index_file)
     _write_json_atomic(manifest_file, {"version": MANIFEST_VERSION, "model": model_key, "files": new_manifest})
 

@@ -156,3 +156,34 @@ def test_remove_entries_is_noop_on_empty_collection():
     index.remove_entries("image", {"a.jpg"})
 
     assert index.num_features("image") == 0
+
+
+def test_object_classes_are_saved_and_kept_when_removing_entries(tmp_path):
+    import numpy as np
+
+    from fotoviewer.services.indexing.index import Index
+
+    index = Index()
+    index.create("c")
+    index.add_batch("c", ["a.jpg", "b.jpg"], np.array([[1.0, 0.0], [0.0, 1.0]]), ["dog", "car"])
+    index.add("c", "c.jpg", np.array([[1.0, 1.0]]))
+    index.save("c", str(tmp_path / "c.npz"))
+
+    loaded = Index()
+    loaded.load("c", str(tmp_path / "c.npz"))
+    assert list(loaded.classes("c")) == ["dog", "car", ""]
+
+    loaded.remove_entries("c", {"a.jpg"})
+    assert list(loaded.files("c")) == ["b.jpg", "c.jpg"] and list(loaded.classes("c")) == ["car", ""]
+
+
+def test_index_files_without_classes_load_as_unknown(tmp_path):
+    import numpy as np
+
+    from fotoviewer.services.indexing.index import Index
+
+    np.savez(tmp_path / "old.npz", features=np.array([[1.0, 0.0]], dtype=np.float32), files=np.array(["a.jpg"]))
+
+    index = Index()
+    index.load("c", str(tmp_path / "old.npz"))
+    assert list(index.classes("c")) == [""]

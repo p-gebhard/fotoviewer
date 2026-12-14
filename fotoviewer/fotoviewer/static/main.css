@@ -599,6 +599,17 @@ button.danger:hover {
     display: block;
 }
 
+.individual-class {
+    position: absolute;
+    left: 0.25rem;
+    bottom: 0.25rem;
+    padding: 0 0.35rem;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 0.7rem;
+}
+
 .individual-thumb-placeholder {
     width: 100%;
     height: 100%;

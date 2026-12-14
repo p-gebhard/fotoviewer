@@ -148,3 +148,67 @@ def test_register_individual_creates_collection_and_adds_entry():
     assert individuals_index.num_features(INDIVIDUALS_COLLECTION) == 1
     result = individuals_index.search(INDIVIDUALS_COLLECTION, unit(np.array([[1.0, 0.0]])), k=1)
     assert result[0]["file"] == "Rex"
+
+
+def gallery_with_classes():
+    """Rex is a dog, Speedy a car; both references point the same way, so only the object
+    class can tell them apart."""
+    index = Index()
+    index.create(INDIVIDUALS_COLLECTION)
+    index.add(INDIVIDUALS_COLLECTION, "Rex", unit(np.array([[1.0, 0.0]])), "dog")
+    index.add(INDIVIDUALS_COLLECTION, "Speedy", unit(np.array([[1.0, 0.05]])), "car")
+    return index
+
+
+def test_objects_are_only_compared_with_individuals_of_their_class():
+    index = gallery_with_classes()
+    query = unit(np.array([[1.0, 0.04]]))  # closer to Speedy
+
+    assert identify_embedding(index, query, threshold=0.75, object_class="dog")[0] == "Rex"
+    assert identify_embedding(index, query, threshold=0.75, object_class="car")[0] == "Speedy"
+    assert identify_embedding(index, query, threshold=0.75, object_class="bus") == (None, None)
+
+
+def test_unknown_classes_do_not_restrict():
+    index = gallery_with_classes()
+    index.add(INDIVIDUALS_COLLECTION, "Old", unit(np.array([[0.0, 1.0]])))  # saved before classes existed
+    query = unit(np.array([[0.0, 1.0]]))
+
+    assert identify_embedding(index, query, threshold=0.75, object_class="bus")[0] == "Old"
+    assert identify_embedding(index, unit(np.array([[1.0, 0.04]])), threshold=0.75)[0] == "Speedy"
+
+
+def test_identify_detections_uses_the_detector_label():
+    index = gallery_with_classes()
+    image_processor = MagicMock()
+    image_processor.compute_image_features.return_value = unit(np.array([[1.0, 0.04]]))
+    detections = [
+        {"label": "dog", "score": 0.9, "bbox": [0, 0, 10, 10]},
+        {"label": "bus", "score": 0.8, "bbox": [10, 10, 20, 20]},
+    ]
+
+    enriched = identify_detections(image_processor, index, Image.new("RGB", (50, 50)), detections, threshold=0.75)
+
+    assert [d["identity"] for d in enriched] == ["Rex", None]
+
+
+def test_identify_embeddings_in_one_go():
+    from fotoviewer.services.identity import identify_embeddings
+
+    index = gallery_with_classes()
+    queries = np.vstack([unit(np.array([1.0, 0.04])), unit(np.array([1.0, 0.04])), unit(np.array([0.0, 1.0]))])
+
+    names = [name for name, _ in identify_embeddings(index, queries, ["dog", "car", "dog"], threshold=0.75)]
+
+    assert names == ["Rex", "Speedy", None]
+    assert identify_embeddings(Index(), queries, ["dog"] * 3, threshold=0.75) == [(None, None)] * 3
+
+
+def test_register_individual_records_the_object_class():
+    index = Index()
+    image_processor = MagicMock()
+    image_processor.compute_image_features.return_value = unit(np.array([[1.0, 0.0]]))
+
+    register_individual(image_processor, index, Image.new("RGB", (50, 50)), [0, 0, 10, 10], "Rex", "dog")
+
+    assert list(index.classes(INDIVIDUALS_COLLECTION)) == ["dog"]

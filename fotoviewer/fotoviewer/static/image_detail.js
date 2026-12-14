@@ -38,7 +38,7 @@ function detect_objects() {
               return;
             }
           }
-          tag_individual(detection.bbox);
+          tag_individual(detection.bbox, detection.label);
         });
         overlay.appendChild(box);
       });
@@ -50,7 +50,7 @@ function detect_objects() {
     });
 }
 
-function tag_individual(bbox) {
+function tag_individual(bbox, objectClass) {
   const name = window.prompt(t("js.detail.prompt_name"));
   if (!name) {
     return;
@@ -58,7 +58,7 @@ function tag_individual(bbox) {
   fetch("/api/individuals", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({path: DETAIL_PAGE.path, bbox: bbox, name: name}),
+    body: JSON.stringify({path: DETAIL_PAGE.path, bbox: bbox, name: name, object_class: objectClass}),
   })
     .then(response => {
       if (!response.ok) {

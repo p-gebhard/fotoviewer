@@ -27,7 +27,11 @@ class DetectionIndexer:
         def extract(image, rel_path):
             image = draft(image, DETECTION_DRAFT_SIZE).convert("RGB")
             return [
-                (rel_path, self._image_processor.compute_image_features(crop_detection(image, detection["bbox"])))
+                (
+                    rel_path,
+                    self._image_processor.compute_image_features(crop_detection(image, detection["bbox"])),
+                    detection["label"],  # so individuals are only matched against objects of their kind
+                )
                 for detection in self._object_detector.detect(image)
             ]
 

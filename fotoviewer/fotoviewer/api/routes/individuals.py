@@ -33,7 +33,9 @@ def create_individual(
         full_path = resolve_image_path(settings.images_path, body.path, settings.include_hidden)
 
     with Image.open(full_path) as image:
-        register_individual(image_processor, individuals_index, image.convert("RGB"), body.bbox, body.name)
+        register_individual(
+            image_processor, individuals_index, image.convert("RGB"), body.bbox, body.name, body.object_class.strip()
+        )
 
     individuals_index.save(INDIVIDUALS_COLLECTION, str(Path(settings.index_dir) / "individuals.npz"))
     individuals_store.append_entry(settings.index_dir, individuals_index, body.path, body.bbox)

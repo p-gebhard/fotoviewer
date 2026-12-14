@@ -1,5 +1,5 @@
 def test_index_route_renders_template(client):
-    response = client.get("/")
+    response = client.get("/search")
 
     assert response.status_code == 200
     assert 'id="text_query"' in response.text
@@ -54,3 +54,13 @@ def test_pages_remember_the_photo_list_and_have_a_menu_toggle(client):
     html = client.get("/").text
     assert "photo_sequence.js" in html
     assert 'class="menu-toggle' in html and 'id="main_nav"' in html
+
+
+def test_start_page_is_the_timeline(client):
+    response = client.get("/", follow_redirects=False)
+    assert response.status_code in (302, 307)
+    assert response.headers["location"] == "/timeline"
+
+    html = client.get("/").text
+    assert 'href="/timeline" class="active"' in html
+    assert 'href="/search"' in html

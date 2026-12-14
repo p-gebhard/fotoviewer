@@ -7,6 +7,10 @@ from fotoviewer.services.similarity import cosine_scores
 
 
 class Index:
+    """Named collections of (file, feature) entries, each with an optional object class
+    (e.g. "dog" for a detected object; "" if unknown). Saved as .npz; files written before
+    classes existed load with all classes unknown."""
+
     def __init__(self):
         self._loaded_indices = {}
 
@@ -17,6 +21,7 @@ class Index:
         new_collection = {
             "files": np.array([]),
             "features": np.array([]),
+            "classes": np.array([], dtype=str),
         }
         self._loaded_indices[name] = new_collection
 
@@ -25,9 +30,12 @@ class Index:
 
     def load(self, name: str, filename: str) -> None:
         container = np.load(file=filename)
+        files = container["files"]
+        classes = container["classes"] if "classes" in container.files else np.full(len(files), "", dtype=str)
         self._loaded_indices[name] = {
-            "files": container["files"],
+            "files": files,
             "features": container["features"],
+            "classes": classes,
         }
 
     def load_or_create(self, name: str, filename: str) -> None:
@@ -40,7 +48,10 @@ class Index:
         index = self._loaded_indices[name]
         with open(filename, "wb") as f:
             np.savez(
-                f, features=np.array(index["features"], dtype=np.float32), files=np.array(index["files"], dtype=str)
+                f,
+                features=np.array(index["features"], dtype=np.float32),
+                files=np.array(index["files"], dtype=str),
+                classes=np.array(index["classes"], dtype=str),
             )
 
     def num_features(self, name: str) -> int:
@@ -52,23 +63,39 @@ class Index:
     def features(self, name: str) -> np.ndarray:
         return self._loaded_indices[name]["features"]
 
-    def add(self, name: str, file: str, features: np.ndarray) -> None:
+    def classes(self, name: str) -> np.ndarray:
+        """Object class per entry ("" = unknown), aligned with files() and features()."""
+        return self._loaded_indices[name]["classes"]
+
+    def set_classes(self, name: str, classes: list[str]) -> None:
+        index = self._loaded_indices[name]
+        if len(classes) != len(index["files"]):
+            raise ValueError("one class per entry required")
+        index["classes"] = np.array(classes, dtype=str)
+
+    def add(self, name: str, file: str, features: np.ndarray, object_class: str = "") -> None:
         index = self._loaded_indices[name]
         index["files"] = np.hstack([index["files"], file])
+        index["classes"] = np.hstack([index["classes"], np.array([object_class], dtype=str)])
         if index["features"].size:
             index["features"] = np.vstack([index["features"], features])
         else:
             index["features"] = features
 
-    def add_batch(self, name: str, files: list[str], features: np.ndarray) -> None:
+    def add_batch(self, name: str, files: list[str], features: np.ndarray, classes: list[str] | None = None) -> None:
         index = self._loaded_indices[name]
         new_files = np.array(files, dtype=str)
+        new_classes = np.array(classes if classes is not None else [""] * len(files), dtype=str)
+        if len(new_classes) != len(new_files):
+            raise ValueError("one class per entry required")
         if index["features"].size:
             index["features"] = np.vstack([index["features"], features])
             index["files"] = np.hstack([index["files"], new_files])
+            index["classes"] = np.hstack([index["classes"], new_classes])
         else:
             index["features"] = features
             index["files"] = new_files
+            index["classes"] = new_classes
 
     def remove_entries(self, name: str, values_to_remove: set) -> None:
         files = list(self._loaded_indices[name]["files"])
@@ -78,9 +105,10 @@ class Index:
             return
         kept_files = [files[i] for i in keep]
         kept_features = self._loaded_indices[name]["features"][keep]
+        kept_classes = [str(c) for c in self._loaded_indices[name]["classes"][keep]]
         self.drop(name)
         self.create(name)
-        self.add_batch(name, kept_files, kept_features)
+        self.add_batch(name, kept_files, kept_features, kept_classes)
 
     def search(self, name: str, embedding: np.ndarray, k: int) -> list[dict[str, Any]]:
         if self.num_features(name) == 0:
