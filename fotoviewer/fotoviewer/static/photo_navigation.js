@@ -19,7 +19,8 @@ function load_photo_sequence() {
   return null;
 }
 
-// Encodes like Jinja's urlencode filter, so a prefetched photo hits the browser cache.
+// Encodes like Jinja's urlencode filter (keeps "/"), so the prefetched display image has
+// exactly the URL the next page uses and comes from the browser cache.
 function quote_path(path) {
   return path
     .split("/")
@@ -77,7 +78,7 @@ function editing() {
   }
 
   if (next) {
-    new Image().src = "/images/" + quote_path(next);
+    new Image().src = "/display?path=" + quote_path(next);
   }
 
   document.addEventListener("keydown", (event) => {

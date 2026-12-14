@@ -9,6 +9,9 @@ from fotoviewer.services.image_files import resolve_image_path
 
 THUMBNAIL_DIRNAME = "thumbnails"
 THUMBNAIL_SIZE = 400
+# Detail page: sharp on phone and laptop screens, but a fraction of a camera original's
+# size (several MB), which matters when browsing remotely.
+DISPLAY_SIZE = 2048
 
 
 def get_thumbnail(
@@ -27,6 +30,10 @@ def get_thumbnail(
 
     thumb_path.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(full_path) as image:
+        # JPEGs are decoded directly at a reduced scale (still at least the target size).
+        scale = size / max(image.size)
+        if scale < 1:
+            image.draft("RGB", (round(image.width * scale), round(image.height * scale)))
         image = ImageOps.exif_transpose(image)
         image.thumbnail((size, size))
         if image.mode != "RGB":
@@ -35,6 +42,16 @@ def get_thumbnail(
         image.save(tmp_path, "JPEG", quality=85)
     os.replace(tmp_path, thumb_path)
     return thumb_path
+
+
+def get_display_image(images_path: str, cache_dir: str, relative_path: str, include_hidden: bool = False) -> Path:
+    """The photo for the detail page: the original if it is no larger than DISPLAY_SIZE,
+    else a cached JPEG of that size, upright. Raises ImageNotFoundError."""
+    full_path = resolve_image_path(images_path, relative_path, include_hidden)
+    with Image.open(full_path) as image:
+        if max(image.size) <= DISPLAY_SIZE:
+            return full_path
+    return get_thumbnail(images_path, cache_dir, relative_path, DISPLAY_SIZE, include_hidden)
 
 
 FACE_THUMBNAIL_SIZE = 160

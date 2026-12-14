@@ -64,3 +64,24 @@ def test_start_page_is_the_timeline(client):
     html = client.get("/").text
     assert 'href="/timeline" class="active"' in html
     assert 'href="/search"' in html
+
+
+def test_image_detail_page_offers_known_names_for_tagging(client, fake_services, tmp_path):
+    import json
+    import re
+
+    import numpy as np
+    from PIL import Image
+
+    from fotoviewer.services.identity import INDIVIDUALS_COLLECTION
+
+    Image.new("RGB", (10, 20)).save(tmp_path / "photo.jpg")
+    fake_services["individuals_index"].add(INDIVIDUALS_COLLECTION, "Luca", np.array([[1.0, 0.0]]), "dog")
+    client.app.state.people_store.assign(["photo.jpg#1,2,3,4"], "Anna")
+
+    html = client.get("/image", params={"path": "photo.jpg"}).text
+
+    detail = json.loads(re.search(r"const DETAIL_PAGE = (\{.*?\});", html, re.S)[1])
+    assert detail["individualNames"] == ["Luca"]
+    assert detail["personNames"] == ["Anna"]
+    assert "name_dialog.js" in html

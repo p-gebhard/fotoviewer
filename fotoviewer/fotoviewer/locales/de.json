@@ -39,6 +39,8 @@
   "detail.full_path": "Pfad",
   "detail.copy_path": "Kopieren",
   "detail.open_folder": "Ordner anzeigen",
+  "detail.open_original": "Original",
+  "detail.open_original_hint": "Original in voller Auflösung öffnen (die Seite zeigt eine kleinere Version)",
   "detail.edit_button": "Foto bearbeiten",
   "detail.faces_button": "Personen zeigen",
   "detail.photo_nav": "Vorheriges und nächstes Foto",
@@ -62,6 +64,8 @@
   "js.age.years": "{years} J.",
   "js.age.approx": "ca. {age}",
   "js.age.before_birth": "vor der Geburt",
+  "js.name_dialog.ok": "OK",
+  "js.name_dialog.cancel": "Abbrechen",
   "js.photo_nav.position": "{current} von {total}",
   "js.photo_nav.folder": "in diesem Ordner",
 

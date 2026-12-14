@@ -14,7 +14,7 @@
     <div class="detail-layout">
       <div class="detail-image-wrap">
         <div id="detection_overlay">
-          <img class="detail_image" id="detail_image" src="/images/{{ metadata.path | urlencode }}">
+          <img class="detail_image" id="detail_image" src="/display?path={{ metadata.path | urlencode }}">
           <canvas id="mask_canvas" class="mask-canvas" hidden></canvas>
         </div>
         <div class="detail-actions">
@@ -104,6 +104,7 @@
               <span class="path-actions">
                 <button type="button" class="secondary small" id="copy_path_btn" onclick="copy_full_path()">{{ t("detail.copy_path") }}</button>
                 <a href="/folders?path={{ metadata.folder | urlencode }}">{{ t("detail.open_folder") }}</a>
+                <a href="/images/{{ metadata.path | urlencode }}" target="_blank" title="{{ t('detail.open_original_hint') }}">{{ t("detail.open_original") }}</a>
               </span>
             </dd>
             <dt>{{ t("detail.dimensions") }}</dt>
@@ -157,8 +158,12 @@
         "path": metadata.path,
         "width": metadata.width,
         "height": metadata.height,
+        "uprightWidth": metadata.upright_width,
+        "uprightHeight": metadata.upright_height,
         "maxOutputMegapixels": max_output_megapixels,
         "folderNeighbours": folder_neighbours,
+        "individualNames": individual_names,
+        "personNames": person_names,
       } | tojson }};
     </script>
     <script src="{{ static_url('photo_navigation.js') }}"></script>

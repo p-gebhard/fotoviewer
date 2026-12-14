@@ -40,3 +40,20 @@ def test_get_image_metadata_blocks_path_traversal(tmp_path):
 
     with pytest.raises(ImageNotFoundError):
         get_image_metadata(str(tmp_path), "../outside_secret/secret.jpg")
+
+
+def test_upright_size_swaps_for_sideways_photos(tmp_path):
+    from PIL import Image
+
+    from fotoviewer.services.image_metadata import get_image_metadata
+
+    exif = Image.Exif()
+    exif[0x0112] = 8
+    Image.new("RGB", (30, 20)).save(tmp_path / "side.jpg", exif=exif.tobytes())
+    Image.new("RGB", (30, 20)).save(tmp_path / "plain.jpg")
+
+    side = get_image_metadata(str(tmp_path), "side.jpg")
+    plain = get_image_metadata(str(tmp_path), "plain.jpg")
+
+    assert (side["width"], side["height"], side["upright_width"], side["upright_height"]) == (30, 20, 20, 30)
+    assert (plain["upright_width"], plain["upright_height"]) == (30, 20)

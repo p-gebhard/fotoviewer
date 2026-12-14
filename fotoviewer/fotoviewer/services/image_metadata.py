@@ -26,6 +26,10 @@ def _folder_of(relative_path: str) -> str:
     return "" if parent == Path(".") else parent.as_posix()
 
 
+ORIENTATION_TAG = 0x0112
+ROTATED_ORIENTATIONS = {5, 6, 7, 8}  # stored turned by 90°: width and height swap when shown upright
+
+
 def get_image_metadata(images_path: str, relative_path: str, include_hidden: bool = False) -> dict[str, Any]:
     full_path = resolve_image_path(images_path, relative_path, include_hidden)
 
@@ -34,6 +38,7 @@ def get_image_metadata(images_path: str, relative_path: str, include_hidden: boo
         image_format = image.format
         exif = _exif_dict(image)
         date_taken = date_taken_from_exif(image)
+        rotated = image.getexif().get(ORIENTATION_TAG) in ROTATED_ORIENTATIONS
 
     return {
         "path": relative_path,
@@ -41,6 +46,9 @@ def get_image_metadata(images_path: str, relative_path: str, include_hidden: boo
         "folder": _folder_of(relative_path),
         "width": width,
         "height": height,
+        # As shown upright (EXIF orientation applied), like browsers and the display image do.
+        "upright_width": height if rotated else width,
+        "upright_height": width if rotated else height,
         "format": image_format,
         "file_size_bytes": full_path.stat().st_size,
         "date_taken": date_taken,

@@ -39,6 +39,8 @@
 
 {% block scripts %}
     <script>
+      const INDIVIDUAL_NAMES = {{ groups | map(attribute="name") | list | tojson }};
+
       function reloadOnSuccess(button, promise) {
         button.disabled = true;
         promise
@@ -77,12 +79,13 @@
         });
 
         group.querySelectorAll(".individual-thumb").forEach(thumb => {
-          thumb.querySelector(".thumb-rename").addEventListener("click", event => {
-            const newName = window.prompt(t("js.individuals.prompt_rename"), name);
+          thumb.querySelector(".thumb-rename").addEventListener("click", async event => {
+            const button = event.currentTarget;
+            const newName = await ask_name(t("js.individuals.prompt_rename"), INDIVIDUAL_NAMES, name);
             if (!newName || newName === name) {
               return;
             }
-            reloadOnSuccess(event.currentTarget, fetch("/api/individuals/" + encodeURIComponent(thumb.dataset.entryId), {
+            reloadOnSuccess(button, fetch("/api/individuals/" + encodeURIComponent(thumb.dataset.entryId), {
               method: "PATCH",
               headers: {"Content-Type": "application/json"},
               body: JSON.stringify({name: newName}),

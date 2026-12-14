@@ -46,7 +46,8 @@ def test_original_is_served_with_encoded_path(client, library):
     assert response.headers["content-type"] == "image/jpeg"
 
     html = client.get("/image", params={"path": "sub dir/a b.jpg"}).text
-    assert 'src="/images/sub%20dir/a%20b.jpg"' in html
+    assert 'src="/display?path=sub%20dir/a%20b.jpg"' in html
+    assert 'href="/images/sub%20dir/a%20b.jpg"' in html  # link to the original
 
 
 @pytest.mark.parametrize(("include_hidden", "shown"), [(False, False), (True, True)])

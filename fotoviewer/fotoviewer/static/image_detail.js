@@ -1,5 +1,14 @@
 // Detail page: object detection overlay, tagging individuals and naming faces.
-// Expects DETAIL_PAGE (path, width, height, maxOutputMegapixels) and t() from base.html.
+// Expects DETAIL_PAGE (path, width, height, uprightWidth, uprightHeight, ...) and t() from base.html.
+
+// Boxes come in pixels of the original photo; the page shows a smaller display version
+// (see /display), so they are placed relative to the original's size as shown upright.
+function to_percent(element, x, y, w, h) {
+  element.style.left = (x / DETAIL_PAGE.uprightWidth * 100) + "%";
+  element.style.top = (y / DETAIL_PAGE.uprightHeight * 100) + "%";
+  element.style.width = (w / DETAIL_PAGE.uprightWidth * 100) + "%";
+  element.style.height = (h / DETAIL_PAGE.uprightHeight * 100) + "%";
+}
 
 function detect_objects() {
   const path = DETAIL_PAGE.path;
@@ -21,10 +30,7 @@ function detect_objects() {
         const [x1, y1, x2, y2] = detection.bbox;
         const box = document.createElement("div");
         box.className = "bbox";
-        box.style.left = (x1 / img.naturalWidth * 100) + "%";
-        box.style.top = (y1 / img.naturalHeight * 100) + "%";
-        box.style.width = ((x2 - x1) / img.naturalWidth * 100) + "%";
-        box.style.height = ((y2 - y1) / img.naturalHeight * 100) + "%";
+        to_percent(box, x1, y1, x2 - x1, y2 - y1);
         const labelEl = document.createElement("span");
         labelEl.className = "bbox-label";
         labelEl.textContent = detection.identity
@@ -50,11 +56,12 @@ function detect_objects() {
     });
 }
 
-function tag_individual(bbox, objectClass) {
-  const name = window.prompt(t("js.detail.prompt_name"));
+async function tag_individual(bbox, objectClass) {
+  const name = await ask_name(t("js.detail.prompt_name"), DETAIL_PAGE.individualNames);
   if (!name) {
     return;
   }
+  DETAIL_PAGE.individualNames.push(name);
   fetch("/api/individuals", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
@@ -74,10 +81,7 @@ function tag_individual(bbox, objectClass) {
 function place_box(element, box, img) {
   // box: [x, y, width, height] in pixels of the upright photo.
   const [x, y, w, h] = box;
-  element.style.left = (x / img.naturalWidth * 100) + "%";
-  element.style.top = (y / img.naturalHeight * 100) + "%";
-  element.style.width = (w / img.naturalWidth * 100) + "%";
-  element.style.height = (h / img.naturalHeight * 100) + "%";
+  to_percent(element, x, y, w, h);
 }
 
 async function show_faces() {
@@ -136,14 +140,15 @@ function format_age(age) {
 }
 
 async function name_face(face) {
-  const name = window.prompt(t("js.faces.prompt_name"), face.name || "");
-  if (name === null || !name.trim() || (name.trim() === face.name && face.source === "named")) {
+  const name = await ask_name(t("js.faces.prompt_name"), DETAIL_PAGE.personNames, face.name || "");
+  if (!name || (name === face.name && face.source === "named")) {
     return;
   }
+  DETAIL_PAGE.personNames.push(name);
   const response = await fetch("/api/faces/assign", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({face_ids: [face.id], name: name.trim()}),
+    body: JSON.stringify({face_ids: [face.id], name: name}),
   });
   if (!response.ok) {
     alert(t("js.faces.failed"));

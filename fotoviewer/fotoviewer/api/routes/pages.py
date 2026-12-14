@@ -14,6 +14,7 @@ from fotoviewer.api.dependencies import (
 from fotoviewer.services.capture_dates import capture_date
 from fotoviewer.services.image_files import ImageNotFoundError, folder_neighbours
 from fotoviewer.services.indexing.index import Index
+from fotoviewer.services.individuals_store import list_individuals
 from fotoviewer.services.restoration import MAX_OUTPUT_MEGAPIXELS
 from fotoviewer.services.timeline import position
 
@@ -56,6 +57,11 @@ def image_detail(request: Request, metadata: dict = Depends(get_image_metadata_o
             "capture": capture,
             "timeline_position": position(capture) if capture else None,
             "folder_neighbours": {"previous": previous, "next": following},
+            # Suggestions when tagging an individual or naming a face.
+            "individual_names": [
+                group["name"] for group in list_individuals(settings.index_dir, request.app.state.individuals_index)
+            ],
+            "person_names": request.app.state.people_store.person_names(),
             "restoration_tools": request.app.state.restorer.tool_overview(),
             "max_output_megapixels": MAX_OUTPUT_MEGAPIXELS,
         },

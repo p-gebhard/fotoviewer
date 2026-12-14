@@ -219,12 +219,17 @@ def test_detail_page_loads_versioned_scripts_with_page_config(client, tmp_path):
         "width": 40,
         "height": 30,
         "maxOutputMegapixels": 100,
+        "uprightWidth": 40,
+        "uprightHeight": 30,
         "folderNeighbours": {"previous": None, "next": None},
+        "individualNames": [],
+        "personNames": [],
     }
 
     scripts = re.findall(r'<script src="(/static/[^"]+)"', html)
     assert [s.split("?")[0] for s in scripts] == [
         "/static/photo_sequence.js",
+        "/static/name_dialog.js",
         "/static/photo_navigation.js",
         "/static/image_detail.js",
         "/static/photo_editor.js",
