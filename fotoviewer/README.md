@@ -48,6 +48,8 @@ By default the app only binds to `127.0.0.1` and has **no authentication** — a
 
 ## Pages
 
+Supported photo formats: JPEG, PNG, BMP and HEIC/HEIF (iPhone photos, read via [pillow-heif](https://github.com/bigcat88/pillow_heif)). HEIC photos are shown as JPEG, since most browsers cannot display HEIC; decoding them takes longer than JPEG, so indexing them is slower.
+
 The navigation has four sections — Photos (timeline), Search, People & animals and Folders — plus a menu for managing the library (duplicates, import, indices). On phones the sections move into a tab bar at the bottom. The interface follows the system's light or dark mode; the photo viewer is always dark.
 
 | Route | Content |
@@ -193,7 +195,7 @@ The grid views (search, timeline, folders, duplicates) load downscaled thumbnail
 
 The detail page has an **Edit photo** panel with classic adjustments: exposure, contrast, highlights, shadows, temperature, tint, saturation, vibrance and sharpening. **Auto** suggests values from the image statistics (gray-world white balance, brightening underexposed photos as far as the highlights allow, highlight/shadow recovery, contrast from the tonal range); they can be fine-tuned afterwards. Slider changes render a downscaled preview; "Hold to compare" shows the original.
 
-**Save as copy** applies the adjustments at full resolution and writes `<name>_edited.<ext>` next to the original (numbered if it exists; BMP is saved as PNG). The original is never modified. EXIF data and the color profile are kept, the orientation is baked into the pixels. An incremental reindex is started afterwards so the copy shows up in search.
+**Save as copy** applies the adjustments at full resolution and writes `<name>_edited.<ext>` next to the original (numbered if it exists; BMP is saved as PNG, HEIC as JPEG). The original is never modified. EXIF data and the color profile are kept, the orientation is baked into the pixels. An incremental reindex is started afterwards so the copy shows up in search.
 
 The sliders involve no models — the adjustments are plain tensor operations ([fotoviewer/services/enhance.py](fotoviewer/services/enhance.py)) that run on the GPU when available (same device as the models, see `FOTOVIEWER_DEVICE`) and otherwise on the CPU; very large photos that do not fit into GPU memory fall back to the CPU automatically. Highlights/shadows use an edge-aware base layer (fast guided filter), so there are no halos along edges.
 

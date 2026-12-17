@@ -44,12 +44,17 @@ def get_thumbnail(
     return thumb_path
 
 
+# Formats every browser shows; others are converted to JPEG for display.
+BROWSER_FORMATS = {"JPEG", "PNG", "BMP"}
+
+
 def get_display_image(images_path: str, cache_dir: str, relative_path: str, include_hidden: bool = False) -> Path:
-    """The photo for the detail page: the original if it is no larger than DISPLAY_SIZE,
-    else a cached JPEG of that size, upright. Raises ImageNotFoundError."""
+    """The photo for the detail page: the original if it is no larger than DISPLAY_SIZE
+    and browsers can show it, else a cached JPEG of at most that size, upright (e.g. for
+    HEIC, which most browsers cannot show). Raises ImageNotFoundError."""
     full_path = resolve_image_path(images_path, relative_path, include_hidden)
     with Image.open(full_path) as image:
-        if max(image.size) <= DISPLAY_SIZE:
+        if max(image.size) <= DISPLAY_SIZE and image.format in BROWSER_FORMATS:
             return full_path
     return get_thumbnail(images_path, cache_dir, relative_path, DISPLAY_SIZE, include_hidden)
 

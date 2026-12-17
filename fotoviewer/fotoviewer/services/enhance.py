@@ -255,8 +255,8 @@ def _tensor_to_pil(rgb: torch.Tensor) -> Image.Image:
 
 def edited_copy_path(full_path: Path) -> Path:
     """<name>_edited.<ext> next to the original, numbered if it already exists. BMP is
-    written as PNG."""
-    suffix = ".png" if full_path.suffix.lower() == ".bmp" else full_path.suffix
+    written as PNG, HEIC/HEIF as JPEG (which every browser and program can show)."""
+    suffix = {".bmp": ".png", ".heic": ".jpg", ".heif": ".jpg"}.get(full_path.suffix.lower(), full_path.suffix)
     candidate = full_path.with_name(f"{full_path.stem}{EDITED_SUFFIX}{suffix}")
     counter = 2
     while candidate.exists():

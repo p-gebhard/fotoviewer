@@ -19,6 +19,7 @@ dependencies = [
     "python-dotenv",
     "spandrel>=0.4.2",
     "opencv-python-headless>=5.1.0.95",
+    "pillow-heif>=1.8.1",
 ]
 
 [dependency-groups]

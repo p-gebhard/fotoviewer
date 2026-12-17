@@ -2,7 +2,8 @@ import os
 import time
 from pathlib import Path
 
-IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".bmp"]
+# HEIC/HEIF (iPhone photos) are read via pillow-heif, registered in fotoviewer/__init__.py.
+IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".bmp", ".heic", ".heif"]
 # Where deleted duplicates are moved; never indexed or shown, even with include_hidden.
 TRASH_DIRNAME = ".duplicates"
 
