@@ -1233,29 +1233,13 @@ button.small {
    Photo viewer (detail page)
    ========================================================================== */
 
-/* The viewer is always dark, like a light table: the photo stands out and the colours
-   around it do not tint it. Overriding the tokens restyles everything inside. */
+/* The viewer uses the same background as every other page. */
 .viewer {
-    --color-bg: #0d0d0f;
-    --color-bg-subtle: #1b1b1f;
-    --color-surface-raised: #222226;
-    --color-text: #ececef;
-    --color-text-muted: #a0a0a8;
-    --color-border: #2c2c31;
-    --color-accent: #7c9cff;
-    --color-accent-hover: #a2b9ff;
-    --color-accent-soft: rgba(124, 156, 255, 0.16);
-    --color-tile: #1f1f23;
     --viewer-bar-height: 3.5rem;
-    color-scheme: dark;
     background: var(--color-bg);
     color: var(--color-text);
     min-height: 100vh;
     min-height: 100dvh;
-}
-
-body.viewer-page {
-    background: #0d0d0f;
 }
 
 .viewer-page .app-header {
@@ -1276,7 +1260,9 @@ body.viewer-page {
     align-items: center;
     gap: 0.5rem;
     padding: 0 0.75rem;
-    background: rgba(13, 13, 15, 0.92);
+    background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+    backdrop-filter: saturate(1.6) blur(12px);
+    -webkit-backdrop-filter: saturate(1.6) blur(12px);
     border-bottom: 1px solid var(--color-border);
 }
 
@@ -1406,7 +1392,7 @@ body.viewer-page {
     overflow-y: auto;
     padding: 1rem 1.1rem 2rem;
     border-left: 1px solid var(--color-border);
-    background: #141417;
+    background: var(--color-bg);
 }
 
 .viewer.panel-open .viewer-panel,
@@ -1523,7 +1509,7 @@ body.viewer-page {
 
 .face-box .bbox-label {
     background: var(--color-accent);
-    color: #0d0d0f;
+    color: #fff;
 }
 
 .face-box.unknown {
@@ -1881,7 +1867,7 @@ body.viewer-page {
         border-left: none;
         border-top: 1px solid var(--color-border);
         border-radius: 16px 16px 0 0;
-        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.18);
     }
 
     .viewer-panel::before {

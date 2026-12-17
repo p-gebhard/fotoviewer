@@ -50,14 +50,14 @@ By default the app only binds to `127.0.0.1` and has **no authentication** — a
 
 Supported photo formats: JPEG, PNG, BMP and HEIC/HEIF (iPhone photos, read via [pillow-heif](https://github.com/bigcat88/pillow_heif)). HEIC photos are shown as JPEG, since most browsers cannot display HEIC; decoding them takes longer than JPEG, so indexing them is slower.
 
-The navigation has four sections — Photos (timeline), Search, People & animals and Folders — plus a menu for managing the library (duplicates, import, indices). On phones the sections move into a tab bar at the bottom. The interface follows the system's light or dark mode; the photo viewer is always dark.
+The navigation has four sections — Photos (timeline), Search, People & animals and Folders — plus a menu for managing the library (duplicates, import, indices). On phones the sections move into a tab bar at the bottom. The interface follows the system's light or dark mode.
 
 | Route | Content |
 |---|---|
 | `/` | Start page: redirects to the timeline |
 | `/timeline` | Photos by year, month and day of capture, and photos taken on this day in earlier years (see below) |
 | `/search` | Search: a text query, filters (person, individual, tag, folder, years, age) and search by an example photo (see below) |
-| `/image?path=...` | Photo viewer: the photo on a dark background with a toolbar for faces, object detection (tagging individuals), editing and the original; an info panel (key `i`) with date, people, tags, camera and path. Step to the previous/next photo of the list it was opened from (or of its folder) with the arrows, arrow keys or swipes |
+| `/image?path=...` | Photo viewer: the photo with a toolbar for faces, object detection (tagging individuals), editing and the original; an info panel (key `i`) with date, people, tags, camera and path. Step to the previous/next photo of the list it was opened from (or of its folder) with the arrows, arrow keys or swipes |
 | `/folders` | File browser for the configured photo library, with a cover photo per folder |
 | `/people` | People & animals: named people; `?tab=suggestions` the face groups still to be named; `/person?name=...` shows all photos of a person (see below) |
 | `/sources` | Overview of indices, models and thresholds; manual reindexing of the library |
