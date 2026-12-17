@@ -1,43 +1,60 @@
+{% from "_icons.html" import icon %}
+{#- Which main section a page belongs to (highlighted in the navigation). -#}
+{% set section = {
+  "timeline": "photos",
+  "search": "search", "filter": "search",
+  "people": "people", "individuals": "people",
+  "folders": "folders",
+  "duplicates": "manage", "import": "manage", "sources": "manage",
+}.get(active_page, "") %}
 <!doctype html>
 <html lang="{{ language }}">
   <head>
     <meta charset="utf-8">
     <title>{% block title %}Foto Viewer{% endblock %}</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <link rel="stylesheet" href="{{ static_url('main.css') }}">
     {% block head %}{% endblock %}
   </head>
-  <body>
-    <div class="page">
-      <header class="app-header">
-        <a href="/" class="brand">📷 Foto Viewer</a>
-        <button type="button" class="menu-toggle secondary" aria-controls="main_nav" aria-expanded="false"
-                aria-label="{{ t('nav.menu') }}"
-                onclick="this.setAttribute('aria-expanded', document.getElementById('main_nav').classList.toggle('open'))">☰</button>
-        <nav class="main-nav" id="main_nav">
-          <div class="nav-group">
-            <span class="nav-group-label">{{ t("nav.browse") }}</span>
-            <a href="/timeline" class="{{ 'active' if active_page == 'timeline' }}">{{ t("nav.timeline") }}</a>
-            <a href="/search" class="{{ 'active' if active_page == 'search' }}">{{ t("nav.search") }}</a>
-            <a href="/folders" class="{{ 'active' if active_page == 'folders' }}">{{ t("nav.folders") }}</a>
-            <a href="/people" class="{{ 'active' if active_page == 'people' }}">{{ t("nav.people") }}</a>
-            <a href="/filter" class="{{ 'active' if active_page == 'filter' }}">{{ t("nav.filter") }}</a>
-          </div>
-          <div class="nav-separator"></div>
-          <div class="nav-group">
-            <span class="nav-group-label">{{ t("nav.manage") }}</span>
-            <a href="/individuals" class="{{ 'active' if active_page == 'individuals' }}">{{ t("nav.individuals") }}</a>
+  <body class="{% block body_class %}{% endblock %}">
+    <header class="app-header">
+      <div class="app-header-inner">
+        <a href="/timeline" class="brand" aria-label="Foto Viewer">{{ icon("photos") }}<span class="brand-name">Foto Viewer</span></a>
+        {% if section != "search" %}
+          <form class="header-search" action="/search" method="get" role="search">
+            {{ icon("search") }}
+            <input type="search" name="q" placeholder="{{ t('search.header_placeholder') }}" aria-label="{{ t('nav.search') }}">
+          </form>
+        {% else %}
+          <span class="header-spacer"></span>
+        {% endif %}
+        <nav class="main-nav" aria-label="{{ t('nav.main') }}">
+          {% for key, href, label in [
+            ("photos", "/timeline", "nav.photos"),
+            ("search", "/search", "nav.search"),
+            ("people", "/people", "nav.people_and_animals"),
+            ("folders", "/folders", "nav.folders"),
+          ] %}
+            <a href="{{ href }}" class="nav-item{{ ' active' if section == key }}"{% if section == key %} aria-current="page"{% endif %}>
+              {{ icon("search" if key == "search" else key) }}<span>{{ t(label) }}</span>
+            </a>
+          {% endfor %}
+        </nav>
+        <details class="manage-menu">
+          <summary class="icon-button{{ ' active' if section == 'manage' }}" title="{{ t('nav.manage') }}" aria-label="{{ t('nav.manage') }}">{{ icon("manage") }}</summary>
+          <div class="manage-menu-list">
+            <span class="manage-menu-label">{{ t("nav.manage") }}</span>
             <a href="/duplicates" class="{{ 'active' if active_page == 'duplicates' }}">{{ t("nav.duplicates") }}</a>
             <a href="/import" class="{{ 'active' if active_page == 'import' }}">{{ t("nav.import") }}</a>
             <a href="/sources" class="{{ 'active' if active_page == 'sources' }}">{{ t("nav.indices") }}</a>
           </div>
-        </nav>
-      </header>
-      <main>
-        {% block content %}{% endblock %}
-      </main>
-    </div>
+        </details>
+      </div>
+    </header>
+    <main class="page">
+      {% block content %}{% endblock %}
+    </main>
     <script>
       const I18N = {{ js_messages | tojson }};
 
@@ -49,6 +66,20 @@
         }
         return text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? params[name] : match));
       }
+
+      // The management menu closes when clicking elsewhere or pressing Escape.
+      document.addEventListener("click", (event) => {
+        document.querySelectorAll(".manage-menu[open]").forEach((menu) => {
+          if (!menu.contains(event.target)) {
+            menu.open = false;
+          }
+        });
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          document.querySelectorAll(".manage-menu[open]").forEach((menu) => (menu.open = false));
+        }
+      });
     </script>
     <script src="{{ static_url('photo_sequence.js') }}"></script>
     <script src="{{ static_url('name_dialog.js') }}"></script>

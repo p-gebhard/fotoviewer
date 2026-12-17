@@ -1,0 +1,13 @@
+{#- Tabs of the "People & animals" section; expects people_tabs = {"current", "people",
+    "suggestions", "individuals"} (counts). -#}
+<nav class="tabs" aria-label="{{ t('nav.people_and_animals') }}">
+  {% for key, href, label in [
+    ("people", "/people", "people.tab_people"),
+    ("suggestions", "/people?tab=suggestions", "people.tab_suggestions"),
+    ("individuals", "/individuals", "people.tab_individuals"),
+  ] %}
+    <a href="{{ href }}" class="tab{{ ' active' if people_tabs.current == key }}"{% if people_tabs.current == key %} aria-current="page"{% endif %}>
+      {{- t(label) }}{% if people_tabs[key] %}<span class="tab-count">{{ people_tabs[key] }}</span>{% endif -%}
+    </a>
+  {% endfor %}
+</nav>

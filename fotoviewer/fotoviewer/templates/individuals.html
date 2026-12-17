@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <h2>{{ t("individuals.title") }}</h2>
+    <div class="page-header"><h2>{{ t("nav.people_and_animals") }}</h2></div>
+    {% include "_people_tabs.html" %}
+    <p class="empty-state">{{ t("individuals.intro") }}</p>
 
     {% if groups %}
       {% for group in groups %}

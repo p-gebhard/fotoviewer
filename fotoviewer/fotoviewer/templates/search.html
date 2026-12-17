@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% block head %}
+    {% if dates_progress %}<meta http-equiv="refresh" content="2">{% endif %}
+{% endblock %}
+
+{% macro filter_select(name, label, options, value_of=none, text_of=none) %}
+  <select name="{{ name }}" aria-label="{{ label }}" class="{{ 'is-set' if selected[name] }}">
+    <option value="">{{ label }}</option>
+    {% for option in options %}
+      {% set value = option[value_of] if value_of else option %}
+      <option value="{{ value }}" {{ "selected" if selected[name] == value }}>{{ text_of(option) if text_of else value }}</option>
+    {% endfor %}
+  </select>
+{% endmacro %}
+
+{% macro tag_text(option) %}{{ t("tags." ~ option.key) }} ({{ option.count }}){% endmacro %}
+
+{% block content %}
+    <form method="get" action="/search" class="search-panel" id="search_form" role="search">
+      <div class="search-main">
+        <label class="search-field">
+          {{ icon("search") }}
+          <input type="search" name="q" value="{{ selected.q }}" placeholder="{{ t('search.placeholder') }}"
+                 aria-label="{{ t('filter.query') }}" {{ "autofocus" if not has_criteria }}>
+        </label>
+        <button type="submit">{{ t("search.button") }}</button>
+      </div>
+      <div class="filter-bar">
+        {% if person_options %}{{ filter_select("person", t("filter.person"), person_options) }}{% endif %}
+        {% if individual_options %}{{ filter_select("individual", t("filter.individual"), individual_options) }}{% endif %}
+        {% if tag_options %}{{ filter_select("tag", t("filter.tag"), tag_options, "key", tag_text) }}{% endif %}
+        {% if folder_options %}{{ filter_select("folder", t("filter.folder"), folder_options) }}{% endif %}
+      </div>
+      <details class="more-filters" {{ "open" if selected.year_from or selected.year_to or selected.age_from or selected.age_to }}>
+        <summary>{{ t("search.more_filters") }}</summary>
+        <div class="more-filters-fields">
+          <label>
+            {{ t("filter.year_from") }}
+            <input type="number" name="year_from" value="{{ selected.year_from }}" placeholder="{{ t('filter.year_placeholder') }}">
+          </label>
+          <label>
+            {{ t("filter.year_to") }}
+            <input type="number" name="year_to" value="{{ selected.year_to }}" placeholder="{{ t('filter.year_placeholder') }}">
+          </label>
+          <label title="{{ t('filter.age_hint') }}">
+            {{ t("filter.age_from") }}
+            <input type="number" name="age_from" min="0" max="120" value="{{ selected.age_from }}">
+          </label>
+          <label title="{{ t('filter.age_hint') }}">
+            {{ t("filter.age_to") }}
+            <input type="number" name="age_to" min="0" max="120" value="{{ selected.age_to }}">
+          </label>
+        </div>
+      </details>
+      {% if active_filters %}
+        <div class="active-filters">
+          {% for chip in active_filters %}
+            <a class="chip active" href="{{ chip.remove_url }}" title="{{ t('search.remove_filter') }}">
+              {% if chip.key == "q" %}„{{ chip.value }}“
+              {% elif chip.key == "tag" %}{{ t("tags." ~ chip.value) }}
+              {% elif chip.key in ("year_from", "year_to", "age_from", "age_to") %}{{ t("filter." ~ chip.key) }} {{ chip.value }}
+              {% else %}{{ chip.value }}{% endif %}
+              <span class="chip-remove" aria-hidden="true">×</span>
+            </a>
+          {% endfor %}
+          {% if active_filters | length > 1 %}<a href="/search" class="chip">{{ t("search.clear_all") }}</a>{% endif %}
+        </div>
+      {% endif %}
+    </form>
+
+    {% if index_empty %}
+      <p class="card empty-state">{{ t("search.no_index_html") }}</p>
+    {% endif %}
+    {% if age_ignored %}
+      <p class="empty-state">{{ t("filter.age_ignored") }}</p>
+    {% endif %}
+
+    {% if dates_progress %}
+      {% set progress = dates_progress %}
+      {% include "_dates_progress.html" %}
+    {% elif selected.individual and not detections_indexed %}
+      <p class="empty-state">{{ t("filter.needs_detection_index_html") }}</p>
+    {% elif has_criteria %}
+      <p class="result-summary">
+        {% if not files %}{{ t("filter.none") }}
+        {% elif selected.q %}{{ t("filter.count_ranked", count=files | length, query=selected.q) }}
+        {% else %}{{ t("filter.count", count=files | length) }}{% endif %}
+      </p>
+      <div class="results-grid">
+        {% for file in files %}
+          <a href="/image?path={{ file | urlencode }}">
+            <img class="simimg" src="/thumbnails?path={{ file | urlencode }}" loading="lazy" alt="">
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">{{ t("search.start_hint") }}</p>
+    {% endif %}
+
+    <details class="card similar-search" style="margin-top: 2rem">
+      <summary>{{ t("search.similar_title") }}</summary>
+      <p class="empty-state">{{ t("search.similar_hint") }}</p>
+      <div class="search-row">
+        <input type="file" id="file" accept="image/*">
+        <button type="button" id="upload_btn" onclick="upload_image()">{{ t("search.similar_button") }}</button>
+      </div>
+      <div id="log" class="log"></div>
+      <div id="similar_images" class="results-grid"></div>
+    </details>
+{% endblock %}
+
+{% block scripts %}
+    <script>
+      // Filters apply as soon as they are chosen; empty fields stay out of the URL.
+      const searchForm = document.getElementById("search_form");
+      searchForm.querySelectorAll("select").forEach((select) =>
+        select.addEventListener("change", () => searchForm.requestSubmit())
+      );
+      searchForm.addEventListener("submit", () => {
+        searchForm.querySelectorAll("[name]").forEach((field) => {
+          if (!field.value.trim()) {
+            field.disabled = true;
+          }
+        });
+      });
+      // Coming back with the browser's back button: fields are usable again.
+      window.addEventListener("pageshow", () => {
+        searchForm.querySelectorAll("[name]").forEach((field) => (field.disabled = false));
+      });
+
+      // --- Search by an example photo (over the WebSocket, opened on first use) ---
+
+      let socket = null;
+      const uploadBtn = document.getElementById("upload_btn");
+
+      function log(text, isError) {
+        const el = document.getElementById("log");
+        el.textContent = text || "";
+        el.style.color = isError ? "var(--color-danger)" : "";
+      }
+
+      function show_similar(files) {
+        const container = document.getElementById("similar_images");
+        container.innerHTML = "";
+        if (files.length === 0) {
+          log(t("js.search.no_results"));
+          return;
+        }
+        files.forEach((file) => {
+          const link = document.createElement("a");
+          link.href = "/image?path=" + encodeURIComponent(file);
+          const img = document.createElement("img");
+          img.className = "simimg";
+          img.src = "/thumbnails?path=" + encodeURIComponent(file);
+          img.loading = "lazy";
+          img.alt = "";
+          link.appendChild(img);
+          container.appendChild(link);
+        });
+      }
+
+      function open_socket() {
+        return new Promise((resolve, reject) => {
+          if (socket && socket.readyState === WebSocket.OPEN) {
+            resolve(socket);
+            return;
+          }
+          socket = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/echo");
+          socket.addEventListener("open", () => resolve(socket), {once: true});
+          socket.addEventListener("error", () => reject(new Error("socket")), {once: true});
+          socket.addEventListener("message", (msg) => {
+            uploadBtn.disabled = false;
+            const data = JSON.parse(msg.data);
+            if (data.status != "ok") {
+              log(data.reason, true);
+              return;
+            }
+            if (data.command == "search_similar_images") {
+              log("");
+              show_similar(data.response.map((image) => image.file));
+            }
+          });
+          socket.addEventListener("close", () => {
+            socket = null;
+          });
+        });
+      }
+
+      function upload_image() {
+        const input = document.getElementById("file");
+        if (uploadBtn.disabled || !input.files.length) {
+          return;
+        }
+        const reader = new FileReader();
+        reader.onloadend = async () => {
+          // Strip the "data:...;base64," prefix.
+          const base64String = reader.result.replace("data:", "").replace(/^.+,/, "");
+          uploadBtn.disabled = true;
+          log(t("js.search.running"));
+          try {
+            (await open_socket()).send(JSON.stringify({command: "search_similar_images", image: base64String}));
+          } catch (e) {
+            uploadBtn.disabled = false;
+            log(t("js.search.disconnected"), true);
+          }
+        };
+        reader.readAsDataURL(input.files[0]);
+      }
+    </script>
+{% endblock %}

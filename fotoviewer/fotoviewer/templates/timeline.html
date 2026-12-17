@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 
 {% macro month_name(number) %}{{ t("timeline.month_" ~ number) }}{% endmacro %}
 
@@ -12,59 +13,76 @@
       {% include "_dates_progress.html" %}
 
     {% elif view == "overview" %}
-      <h2>{{ t("timeline.title") }}</h2>
+      <div class="page-header">
+        <h2>{{ t("timeline.title") }}</h2>
+        {% if overview.undated_count %}
+          <a href="/timeline?undated=true">{{ t("timeline.undated_link", count=overview.undated_count) }}</a>
+        {% endif %}
+      </div>
       {% if not overview.years and not overview.undated_count %}
         <p class="empty-state">{{ t("timeline.empty") }}</p>
       {% endif %}
       {% if on_this_day %}
-        <section class="card on-this-day">
-          <h3>{{ t("timeline.on_this_day") }}</h3>
+        <section class="on-this-day">
+          <h3 class="on-this-day-title">{{ icon("calendar") }}{{ t("timeline.on_this_day") }}</h3>
           {% for group in on_this_day %}
-            <h4 class="on-this-day-year">
-              <a href="/timeline?year={{ group.year }}&month={{ group.day.month }}#day-{{ group.day.isoformat() }}">{{ t("timeline.one_year_ago", year=group.year) if group.years_ago == 1 else t("timeline.years_ago", count=group.years_ago, year=group.year) }}</a>
-              <span class="person-count">{{ t("timeline.photo_count", count=group.photos | length) }}</span>
-            </h4>
-            <div class="results-grid">
-              {% for photo in group.photos %}
-                <a href="/image?path={{ photo | urlencode }}">
-                  <img class="simimg" src="/thumbnails?path={{ photo | urlencode }}" loading="lazy" alt="">
-                </a>
-              {% endfor %}
+            <div class="memory">
+              <div class="memory-label">
+                <a href="/timeline?year={{ group.year }}&month={{ group.day.month }}#day-{{ group.day.isoformat() }}">{{ t("timeline.one_year_ago", year=group.year) if group.years_ago == 1 else t("timeline.years_ago", count=group.years_ago, year=group.year) }}</a>
+                <span class="person-count">{{ t("timeline.photo_count", count=group.photos | length) }}</span>
+              </div>
+              <div class="memory-strip">
+                {% for photo in group.photos %}
+                  <a href="/image?path={{ photo | urlencode }}">
+                    <img class="simimg" src="/thumbnails?path={{ photo | urlencode }}" loading="lazy" alt="">
+                  </a>
+                {% endfor %}
+              </div>
             </div>
           {% endfor %}
         </section>
       {% endif %}
-      {% for year in overview.years %}
-        <h3 class="section-title">{{ year.year }} <span class="person-count">{{ t("timeline.photo_count", count=year.count) }}</span></h3>
-        <div class="month-grid">
-          {% for month in year.months %}
-            <a class="month-card" href="/timeline?year={{ year.year }}&month={{ month.month }}">
-              <img class="simimg" src="/thumbnails?path={{ month.cover | urlencode }}" loading="lazy" alt="">
-              <span class="month-label">{{ month_name(month.month) }}</span>
-              <span class="person-count">{{ t("timeline.photo_count", count=month.count) }}</span>
-            </a>
-          {% endfor %}
+      {% if overview.years %}
+        <div class="timeline-layout">
+          <div class="timeline-years">
+            {% for year in overview.years %}
+              <section class="year-section" id="year-{{ year.year }}">
+                <h3 class="year-title">{{ year.year }} <span class="person-count">{{ t("timeline.photo_count", count=year.count) }}</span></h3>
+                <div class="month-grid">
+                  {% for month in year.months %}
+                    <a class="month-card" href="/timeline?year={{ year.year }}&month={{ month.month }}">
+                      <img class="simimg" src="/thumbnails?path={{ month.cover | urlencode }}" loading="lazy" alt="">
+                      <span class="month-card-label">
+                        <span class="month-label">{{ month_name(month.month) }}</span>
+                        <span class="person-count">{{ t("timeline.photo_count", count=month.count) }}</span>
+                      </span>
+                    </a>
+                  {% endfor %}
+                </div>
+              </section>
+            {% endfor %}
+          </div>
+          <nav class="year-jump" aria-label="{{ t('timeline.jump_to_year') }}">
+            {% for year in overview.years %}
+              <a href="#year-{{ year.year }}" data-year="{{ year.year }}">{{ year.year }}</a>
+            {% endfor %}
+          </nav>
         </div>
-      {% endfor %}
-      {% if overview.undated_count %}
-        <p class="empty-state">
-          <a href="/timeline?undated=true">{{ t("timeline.undated_link", count=overview.undated_count) }}</a>
-        </p>
       {% endif %}
 
     {% elif view == "month" %}
-      <a href="/timeline" class="back-link">{{ t("timeline.back") }}</a>
+      <a href="/timeline#year-{{ year }}" class="back-link">{{ icon("back") }}{{ t("timeline.title") }}</a>
       <div class="timeline-nav">
         {% if previous %}
-          <a href="/timeline?year={{ previous[0] }}&month={{ previous[1] }}">← {{ month_name(previous[1]) }} {{ previous[0] }}</a>
+          <a href="/timeline?year={{ previous[0] }}&month={{ previous[1] }}">{{ icon("previous") }}{{ month_name(previous[1]) }} {{ previous[0] }}</a>
         {% else %}<span></span>{% endif %}
         <h2>{{ month_name(month) }} {{ year }}</h2>
         {% if following %}
-          <a href="/timeline?year={{ following[0] }}&month={{ following[1] }}">{{ month_name(following[1]) }} {{ following[0] }} →</a>
+          <a href="/timeline?year={{ following[0] }}&month={{ following[1] }}">{{ month_name(following[1]) }} {{ following[0] }}{{ icon("next") }}</a>
         {% else %}<span></span>{% endif %}
       </div>
       {% for day in days %}
-        <h3 class="section-title"{% if day.day %} id="{{ day_anchor(day.day) }}"{% endif %}>
+        <h3 class="day-heading"{% if day.day %} id="{{ day_anchor(day.day) }}"{% endif %}>
           {% if day.day %}{{ t("timeline.day_title", day=day.day.day, month=month_name(day.day.month), year=day.day.year) }}{% else %}{{ t("timeline.day_unknown") }}{% endif %}
         </h3>
         <div class="results-grid">
@@ -89,5 +107,31 @@
           </a>
         {% endfor %}
       </div>
+    {% endif %}
+{% endblock %}
+
+{% block scripts %}
+    {% if view == "overview" %}
+      <script>
+        // Marks the year being looked at in the year bar (and keeps it in view on phones).
+        (function () {
+          const links = new Map([...document.querySelectorAll(".year-jump a")].map((a) => [a.dataset.year, a]));
+          if (!links.size || !("IntersectionObserver" in window)) {
+            return;
+          }
+          const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) {
+                return;
+              }
+              links.forEach((a) => a.classList.remove("current"));
+              const link = links.get(entry.target.id.replace("year-", ""));
+              link?.classList.add("current");
+              link?.scrollIntoView({block: "nearest", inline: "nearest"});
+            });
+          }, {rootMargin: "-20% 0px -70% 0px"});
+          document.querySelectorAll(".year-section").forEach((section) => observer.observe(section));
+        })();
+      </script>
     {% endif %}
 {% endblock %}

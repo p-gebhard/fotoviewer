@@ -216,6 +216,8 @@ function open_editor() {
   document.getElementById("edit_btn").hidden = true;
   // Detection boxes refer to the original's pixel coordinates, not the preview's.
   document.querySelectorAll("#detection_overlay .bbox").forEach(el => el.remove());
+  document.getElementById("detect_btn").setAttribute("aria-pressed", "false");
+  document.getElementById("faces_btn").setAttribute("aria-pressed", "false");
   document.getElementById("detect_btn").disabled = true;
   document.getElementById("faces_btn").disabled = true;
   update_ai_steps();

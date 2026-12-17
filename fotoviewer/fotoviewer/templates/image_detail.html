@@ -1,31 +1,60 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
+
+{% macro capture_text(capture) -%}
+  {%- set d = capture.taken -%}
+  {%- if capture.precision == "time" -%}
+    {{ t("date.day", day="%02d" % d.day, month="%02d" % d.month, year=d.year) }} {{ "%02d:%02d" % (d.hour, d.minute) }}
+  {%- elif capture.precision == "day" -%}
+    {{ t("date.day", day="%02d" % d.day, month="%02d" % d.month, year=d.year) }}
+  {%- elif capture.precision == "month" -%}
+    {{ t("date.month", month="%02d" % d.month, year=d.year) }}
+  {%- else -%}
+    {{ d.year }}
+  {%- endif -%}
+{%- endmacro %}
+
+{% block title %}{{ metadata.path.rsplit("/", 1)[-1] }} – Foto Viewer{% endblock %}
+{% block body_class %}viewer-page{% endblock %}
 
 {% block content %}
-    <div class="detail-top">
-      <a href="/" class="back-link" id="back_link">{{ t("detail.back") }}</a>
-      <nav class="photo-nav" aria-label="{{ t('detail.photo_nav') }}">
-        <a id="previous_photo" class="photo-nav-link" hidden title="{{ t('detail.previous_hint') }}">← {{ t("detail.previous") }}</a>
-        <span id="photo_position" class="photo-position"></span>
-        <a id="next_photo" class="photo-nav-link" hidden title="{{ t('detail.next_hint') }}">{{ t("detail.next") }} →</a>
-      </nav>
-    </div>
-    <h2 class="filename">{{ metadata.path }}</h2>
+  {% set file_name = metadata.path.rsplit("/", 1)[-1] %}
+  <div class="viewer" id="viewer">
+    <header class="viewer-bar">
+      <a href="/" class="icon-button" id="back_link" title="{{ t('detail.back_hint') }}" aria-label="{{ t('detail.back_hint') }}">{{ icon("back") }}</a>
+      <div class="viewer-title">
+        <span class="viewer-date">{% if capture %}{{ capture_text(capture) }}{% else %}{{ file_name }}{% endif %}</span>
+        <span class="viewer-subtitle">{% if persons %}{{ persons | join(", ") }}{% if capture %} · {{ file_name }}{% endif %}{% elif capture %}{{ file_name }}{% else %}{{ metadata.folder or "" }}{% endif %}</span>
+      </div>
+      <span id="photo_position" class="photo-position"></span>
+      <div class="viewer-tools">
+        <button type="button" id="faces_btn" class="icon-button" aria-pressed="false" onclick="show_faces()"
+                title="{{ t('detail.faces_button') }}">{{ icon("faces") }}<span class="tool-label">{{ t("detail.faces_short") }}</span></button>
+        <button type="button" id="detect_btn" class="icon-button" aria-pressed="false" onclick="detect_objects()"
+                title="{{ t('detail.detect_button') }}">{{ icon("objects") }}<span class="tool-label">{{ t("detail.detect_short") }}</span></button>
+        <button type="button" id="edit_btn" class="icon-button" onclick="open_editor()"
+                title="{{ t('detail.edit_button') }}">{{ icon("edit") }}<span class="tool-label">{{ t("detail.edit_short") }}</span></button>
+        <a class="icon-button" href="/images/{{ metadata.path | urlencode }}" target="_blank"
+           title="{{ t('detail.open_original_hint') }}" aria-label="{{ t('detail.open_original') }}">{{ icon("original") }}</a>
+        <button type="button" id="info_btn" class="icon-button" aria-pressed="false" aria-controls="viewer_panel" onclick="toggle_info()"
+                title="{{ t('detail.info_hint') }}" aria-label="{{ t('detail.info') }}">{{ icon("info") }}</button>
+      </div>
+    </header>
 
-    <div class="detail-layout">
-      <div class="detail-image-wrap">
+    <div class="viewer-body">
+      <div class="viewer-stage">
+        <nav aria-label="{{ t('detail.photo_nav') }}">
+          <a id="previous_photo" class="stage-nav stage-previous" hidden title="{{ t('detail.previous_hint') }}" aria-label="{{ t('detail.previous') }}">{{ icon("previous") }}</a>
+          <a id="next_photo" class="stage-nav stage-next" hidden title="{{ t('detail.next_hint') }}" aria-label="{{ t('detail.next') }}">{{ icon("next") }}</a>
+        </nav>
         <div id="detection_overlay">
-          <img class="detail_image" id="detail_image" src="/display?path={{ metadata.path | urlencode }}">
+          <img class="detail_image" id="detail_image" src="/display?path={{ metadata.path | urlencode }}" alt="{{ file_name }}">
           <canvas id="mask_canvas" class="mask-canvas" hidden></canvas>
-        </div>
-        <div class="detail-actions">
-          <button id="detect_btn" onclick="detect_objects()">{{ t("detail.detect_button") }}</button>
-          <button id="faces_btn" class="secondary" onclick="show_faces()">{{ t("detail.faces_button") }}</button>
-          <button id="edit_btn" class="secondary" onclick="open_editor()">{{ t("detail.edit_button") }}</button>
         </div>
       </div>
 
-      <div class="detail-sidebar">
-        <section class="card edit-panel" id="edit_panel" hidden>
+      <aside class="viewer-panel" id="viewer_panel">
+        <section class="edit-panel" id="edit_panel" hidden>
           <h3>{{ t("enhance.title") }}</h3>
           <div class="edit-group">
             <div class="edit-group-label">{{ t("enhance.ai_tools") }}</div>
@@ -96,60 +125,59 @@
           <p class="edit-hint">{{ t("enhance.hint") }}</p>
         </section>
 
-        <aside class="metadata-card card">
-          <dl>
-            <dt>{{ t("detail.full_path") }}</dt>
-            <dd class="full-path">
-              <span id="full_path">{{ metadata.full_path }}</span>
-              <span class="path-actions">
-                <button type="button" class="secondary small" id="copy_path_btn" onclick="copy_full_path()">{{ t("detail.copy_path") }}</button>
-                <a href="/folders?path={{ metadata.folder | urlencode }}">{{ t("detail.open_folder") }}</a>
-                <a href="/images/{{ metadata.path | urlencode }}" target="_blank" title="{{ t('detail.open_original_hint') }}">{{ t("detail.open_original") }}</a>
-              </span>
-            </dd>
-            <dt>{{ t("detail.dimensions") }}</dt>
-            <dd>{{ metadata.width }} × {{ metadata.height }}</dd>
-            <dt>{{ t("detail.file_size") }}</dt>
-            <dd>{{ (metadata.file_size_bytes / 1024) | round(1) }} KB</dd>
-            <dt>{{ t("detail.format") }}</dt>
-            <dd>{{ metadata.format or "-" }}</dd>
+        <section class="info-panel" id="info_panel">
+          <div class="panel-head">
+            <h3>{{ t("detail.info") }}</h3>
+            <button type="button" class="icon-button" onclick="toggle_info(false)" title="{{ t('detail.close_panel') }}" aria-label="{{ t('detail.close_panel') }}">{{ icon("close") }}</button>
+          </div>
+          <dl class="info-list">
             <dt>{{ t("detail.date_taken") }}</dt>
-            <dd>
+            <dd class="info-date">
               {% if capture %}
-                {% set d = capture.taken %}
                 {% set pos = timeline_position %}
                 <a href="/timeline?year={{ pos.year }}&month={{ pos.month }}{% if pos.anchor %}#{{ pos.anchor }}{% endif %}"
-                   title="{{ t('detail.show_in_timeline') }}">
-                {% if capture.precision == "time" %}
-                  {{ t("date.day", day="%02d" % d.day, month="%02d" % d.month, year=d.year) }} {{ "%02d:%02d" % (d.hour, d.minute) }}
-                {% elif capture.precision == "day" %}
-                  {{ t("date.day", day="%02d" % d.day, month="%02d" % d.month, year=d.year) }}
-                {% elif capture.precision == "month" %}
-                  {{ t("date.month", month="%02d" % d.month, year=d.year) }}
-                {% else %}
-                  {{ d.year }}
-                {% endif %}</a>
+                   title="{{ t('detail.show_in_timeline') }}">{{ capture_text(capture) }}</a>
                 {% if capture.source != "exif" %}<span class="date-note">{{ t("detail.date_source_" ~ capture.source) }}</span>{% endif %}
                 {% if capture.reliability == "low" %}<span class="date-note warning">{{ t("detail.date_conflict", year=capture.folder_year) }}</span>{% endif %}
               {% else %}
                 -
               {% endif %}
             </dd>
-            {% set camera = [metadata.camera_make, metadata.camera_model] | select | join(" ") %}
-            <dt>{{ t("detail.camera") }}</dt>
-            <dd>{{ camera if camera else "-" }}</dd>
+            {% if persons %}
+              <dt>{{ t("detail.persons") }}</dt>
+              <dd class="tag-list">
+                {% for person in persons %}
+                  <a class="chip" href="/person?name={{ person | urlencode }}">{{ person }}</a>
+                {% endfor %}
+              </dd>
+            {% endif %}
             {% if tags %}
               <dt>{{ t("detail.tags") }}</dt>
               <dd class="tag-list">
                 {% for tag in tags %}
-                  <a class="tag-chip" href="/filter?tag={{ tag | urlencode }}">{{ t("tags." ~ tag) }}</a>
+                  <a class="tag-chip" href="/search?tag={{ tag | urlencode }}">{{ t("tags." ~ tag) }}</a>
                 {% endfor %}
               </dd>
             {% endif %}
+            {% set camera = [metadata.camera_make, metadata.camera_model] | select | join(" ") %}
+            <dt>{{ t("detail.camera") }}</dt>
+            <dd>{{ camera if camera else "-" }}</dd>
+            <dt>{{ t("detail.dimensions") }}</dt>
+            <dd>{{ metadata.upright_width }} × {{ metadata.upright_height }} · {{ (metadata.file_size_bytes / 1024 / 1024) | round(1) }} MB · {{ metadata.format or "-" }}</dd>
+            <dt>{{ t("detail.full_path") }}</dt>
+            <dd>
+              <span id="full_path" class="full-path">{{ metadata.full_path }}</span>
+              <span class="path-actions">
+                <button type="button" class="secondary small" id="copy_path_btn" onclick="copy_full_path()">{{ t("detail.copy_path") }}</button>
+                <a href="/folders?path={{ metadata.folder | urlencode }}">{{ t("detail.open_folder") }}</a>
+                <a href="/images/{{ metadata.path | urlencode }}" target="_blank" title="{{ t('detail.open_original_hint') }}">{{ t("detail.open_original") }}</a>
+              </span>
+            </dd>
           </dl>
-        </aside>
-      </div>
+        </section>
+      </aside>
     </div>
+  </div>
 {% endblock %}
 
 {% block scripts %}

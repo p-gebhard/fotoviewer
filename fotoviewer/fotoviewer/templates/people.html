@@ -1,47 +1,56 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <h2>{{ t("people.title") }}</h2>
+    <div class="page-header"><h2>{{ t("nav.people_and_animals") }}</h2></div>
+    {% include "_people_tabs.html" %}
 
     {% if not faces_indexed %}
       <p class="empty-state">{{ t("people.not_indexed_html") }}</p>
     {% endif %}
 
-    {% if people %}
-      <div class="person-grid">
-        {% for person in people %}
-          <a class="person-card" href="/person?name={{ person.name | urlencode }}">
-            <img class="face-thumb" src="/faces/thumbnail?id={{ person.sample_faces[0] | urlencode }}" loading="lazy" alt="">
-            <span class="person-name">{{ person.name }}</span>
-            <span class="person-count">{{ t("people.photo_count", count=person.photo_count) }}</span>
-          </a>
-        {% endfor %}
-      </div>
-    {% elif faces_indexed %}
-      <p class="empty-state">{{ t("people.none_named") }}</p>
-    {% endif %}
+    {% if tab == "people" %}
+      {% if people %}
+        <div class="person-grid">
+          {% for person in people %}
+            <a class="person-card" href="/person?name={{ person.name | urlencode }}">
+              <img class="face-thumb" src="/faces/thumbnail?id={{ person.sample_faces[0] | urlencode }}" loading="lazy" alt="">
+              <span class="person-name">{{ person.name }}</span>
+              <span class="person-count">{{ t("people.photo_count", count=person.photo_count) }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% elif faces_indexed %}
+        <p class="empty-state">{{ t("people.none_named") }}</p>
+      {% endif %}
+      {% if suggestions %}
+        <p class="section-title"><a href="/people?tab=suggestions">{{ t("people.suggestions_link", count=suggestions | length) }}</a></p>
+      {% endif %}
 
-    {% if suggestions %}
-      <h3 class="section-title">{{ t("people.suggestions_title") }}</h3>
+    {% elif suggestions %}
       <p class="empty-state">{{ t("people.suggestions_hint") }}</p>
       <datalist id="person_names">
         {% for person in people %}<option value="{{ person.name }}">{% endfor %}
       </datalist>
-      {% for suggestion in suggestions %}
-        <div class="card suggestion" data-face-ids="{{ suggestion.face_ids | tojson | forceescape }}">
-          <div class="face-row">
-            {% for face in suggestion.sample_faces %}
-              <img class="face-thumb small" src="/faces/thumbnail?id={{ face | urlencode }}" loading="lazy" alt="">
-            {% endfor %}
+      <div class="suggestion-list">
+        {% for suggestion in suggestions %}
+          <div class="card suggestion" data-face-ids="{{ suggestion.face_ids | tojson | forceescape }}">
+            <div class="face-row">
+              {% for face in suggestion.sample_faces %}
+                <img class="face-thumb small" src="/faces/thumbnail?id={{ face | urlencode }}" loading="lazy" alt="">
+              {% endfor %}
+            </div>
+            <div class="suggestion-actions">
+              <span class="person-count">{{ t("people.suggestion_count", faces=suggestion.face_ids | length, photos=suggestion.photo_count) }}</span>
+              <input type="text" class="suggestion-name" list="person_names" placeholder="{{ t('people.name_placeholder') }}">
+              <button type="button" class="suggestion-save">{{ t("people.save_name") }}</button>
+              <button type="button" class="secondary suggestion-ignore">{{ t("people.ignore") }}</button>
+            </div>
           </div>
-          <div class="suggestion-actions">
-            <span class="person-count">{{ t("people.suggestion_count", faces=suggestion.face_ids | length, photos=suggestion.photo_count) }}</span>
-            <input type="text" class="suggestion-name" list="person_names" placeholder="{{ t('people.name_placeholder') }}">
-            <button type="button" class="suggestion-save">{{ t("people.save_name") }}</button>
-            <button type="button" class="secondary suggestion-ignore">{{ t("people.ignore") }}</button>
-          </div>
-        </div>
-      {% endfor %}
+        {% endfor %}
+      </div>
+
+    {% elif faces_indexed %}
+      <p class="empty-state">{{ t("people.no_suggestions") }}</p>
     {% endif %}
 {% endblock %}
 

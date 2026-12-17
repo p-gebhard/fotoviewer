@@ -42,15 +42,19 @@ def test_people_page_without_index_shows_hint(client):
 def test_suggestions_naming_and_recognition(client, photos):
     index_faces(client, photos)
     html = client.get("/people").text
+    assert 'class="card suggestion"' not in html  # they have their own tab
+    assert 'href="/people?tab=suggestions"' in html
+    html = client.get("/people", params={"tab": "suggestions"}).text
     assert html.count('class="card suggestion"') == 2
+    assert '<span class="tab-count">2</span>' in html
 
     assert client.post("/api/faces/assign", json={"face_ids": [fid("a.jpg")], "name": " Anna "}).status_code == 200
 
     faces = client.get("/api/images/faces", params={"path": "b.jpg"}).json()["faces"]
     assert faces[0]["name"] == "Anna" and faces[0]["source"] == "recognized"
 
-    html = client.get("/people").text
-    assert "Anna" in html and html.count('class="card suggestion"') == 1
+    assert "Anna" in client.get("/people").text
+    assert client.get("/people?tab=suggestions").text.count('class="card suggestion"') == 1
 
     person = client.get("/person", params={"name": "Anna"})
     assert person.status_code == 200
@@ -75,7 +79,7 @@ def test_reject_rename_delete(client, photos):
 def test_ignore_hides_suggestion(client, photos):
     index_faces(client, photos)
     assert client.post("/api/faces/ignore", json={"face_ids": [fid("d.jpg"), fid("e.jpg")]}).status_code == 200
-    assert client.get("/people").text.count('class="card suggestion"') == 1
+    assert client.get("/people?tab=suggestions").text.count('class="card suggestion"') == 1
 
 
 @pytest.mark.parametrize(

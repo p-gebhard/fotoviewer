@@ -11,6 +11,7 @@ from fotoviewer.schemas.people import AssignFacesRequest, BirthDateRequest, Face
 from fotoviewer.services.ages import age_on_photo, photos_by_age
 from fotoviewer.services.date_cache import DateCache
 from fotoviewer.services.indexing.face_indexer import FACES_INDEX_FILENAME
+from fotoviewer.services.individuals_store import list_individuals
 from fotoviewer.services.people import PeopleService, PersonNotFoundError
 from fotoviewer.services.thumbnails import THUMBNAIL_DIRNAME, get_face_thumbnail
 
@@ -25,16 +26,34 @@ def _known_face_ids(people: PeopleService, face_ids: list[str]) -> list[str]:
     return face_ids
 
 
+def people_tabs(request: Request, current: str, people: list | None = None, suggestions: list | None = None) -> dict:
+    """The tab bar of the "People & animals" section: the current tab and each tab's count."""
+    service = request.app.state.people_service
+    settings = request.app.state.settings
+    return {
+        "current": current,
+        "people": len(people if people is not None else service.people()),
+        "suggestions": len(suggestions if suggestions is not None else service.suggestions()),
+        "individuals": len(list_individuals(settings.index_dir, request.app.state.individuals_index)),
+    }
+
+
 @router.get("/people", response_class=HTMLResponse)
-def people_page(request: Request, people: PeopleService = Depends(get_people_service)):
+def people_page(request: Request, tab: str = "people", people: PeopleService = Depends(get_people_service)):
+    """Named people, or with tab=suggestions the face clusters still to be named."""
+    tab = "suggestions" if tab == "suggestions" else "people"
+    named = people.people()
+    suggestions = people.suggestions()
     return request.app.state.templates.TemplateResponse(
         request,
         "people.html",
         {
             "active_page": "people",
+            "tab": tab,
+            "people_tabs": people_tabs(request, tab, named, suggestions),
             "faces_indexed": people.is_indexed(),
-            "people": people.people(),
-            "suggestions": people.suggestions(),
+            "people": named,
+            "suggestions": suggestions,
         },
     )
 

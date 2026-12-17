@@ -2,7 +2,7 @@ def test_index_route_renders_template(client):
     response = client.get("/search")
 
     assert response.status_code == 200
-    assert 'id="text_query"' in response.text
+    assert 'name="q"' in response.text and 'id="search_form"' in response.text
 
 
 def test_static_files_are_served(client):
@@ -50,10 +50,13 @@ def test_image_detail_page_offers_folder_neighbours_and_timeline_link(client, tm
     assert "photo_navigation.js" in html
 
 
-def test_pages_remember_the_photo_list_and_have_a_menu_toggle(client):
+def test_pages_remember_the_photo_list_and_have_the_main_navigation(client):
     html = client.get("/").text
     assert "photo_sequence.js" in html
-    assert 'class="menu-toggle' in html and 'id="main_nav"' in html
+    for href in ("/timeline", "/search", "/people", "/folders"):
+        assert f'href="{href}" class="nav-item' in html
+    assert 'class="manage-menu"' in html and 'href="/sources"' in html
+    assert 'action="/search"' in html  # the search field in the header
 
 
 def test_start_page_is_the_timeline(client):
@@ -62,7 +65,7 @@ def test_start_page_is_the_timeline(client):
     assert response.headers["location"] == "/timeline"
 
     html = client.get("/").text
-    assert 'href="/timeline" class="active"' in html
+    assert 'href="/timeline" class="nav-item active" aria-current="page"' in html
     assert 'href="/search"' in html
 
 
@@ -85,3 +88,30 @@ def test_image_detail_page_offers_known_names_for_tagging(client, fake_services,
     assert detail["individualNames"] == ["Luca"]
     assert detail["personNames"] == ["Anna"]
     assert "name_dialog.js" in html
+
+
+def test_image_detail_page_is_a_viewer_with_people_and_info(client, fake_services, tmp_path):
+    from unittest.mock import MagicMock
+
+    from PIL import Image
+
+    Image.new("RGB", (10, 20)).save(tmp_path / "a.jpg")
+    people = MagicMock()
+    people.faces_in_photo.return_value = [{"name": "Lea"}, {"name": None}, {"name": "Ben"}, {"name": "Lea"}]
+    client.app.state.people_service = people
+
+    html = client.get("/image", params={"path": "a.jpg"}).text
+
+    assert 'class="viewer-page"' in html and 'id="viewer"' in html
+    assert "Ben, Lea" in html  # who is on the photo, in the title
+    assert '<a class="chip" href="/person?name=Lea">Lea</a>' in html
+    for element in ("faces_btn", "detect_btn", "edit_btn", "info_btn", "info_panel", "edit_panel", "back_link"):
+        assert f'id="{element}"' in html
+    people.faces_in_photo.assert_called_once_with("a.jpg")
+
+
+def test_individuals_page_is_a_tab_of_people_and_animals(client):
+    html = client.get("/individuals").text
+    assert 'class="tabs"' in html
+    assert 'href="/individuals" class="tab active"' in html
+    assert 'href="/people" class="nav-item active"' in html

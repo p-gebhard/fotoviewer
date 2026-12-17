@@ -1,5 +1,5 @@
 """Text search over the search index, optionally restricted to a set of photos (used by
-the combined search on /filter: filter first, then rank by the text)."""
+the search page /search: filter first, then rank by the text)."""
 
 from pathlib import Path
 

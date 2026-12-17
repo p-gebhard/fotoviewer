@@ -20,7 +20,7 @@ def test_list_folder_returns_subfolders_and_images(tmp_path):
 
     assert result["path"] == ""
     assert result["breadcrumbs"] == []
-    assert result["folders"] == [{"name": "Urlaub", "path": "Urlaub", "image_count": 1}]
+    assert result["folders"] == [{"name": "Urlaub", "path": "Urlaub", "image_count": 1, "cover": "Urlaub/beach.jpg"}]
     assert sorted(result["images"]) == ["a.jpg", "b.jpg"]
 
 
@@ -53,3 +53,16 @@ def test_list_folder_skips_hidden_entries(tmp_path):
 def test_list_folder_raises_for_missing_folder(tmp_path):
     with pytest.raises(ImageNotFoundError):
         list_folder(str(tmp_path), "does-not-exist")
+
+
+def test_folder_cover_prefers_the_folders_own_photos(tmp_path):
+    (tmp_path / "Trip" / "Day 1").mkdir(parents=True)
+    (tmp_path / "Empty").mkdir()
+    (tmp_path / "Nested" / "deep").mkdir(parents=True)
+    make_image(tmp_path / "Trip" / "Day 1" / "a.jpg")
+    make_image(tmp_path / "Trip" / "z.jpg")
+    make_image(tmp_path / "Nested" / "deep" / "b.jpg")
+
+    covers = {f["name"]: f["cover"] for f in list_folder(str(tmp_path), "")["folders"]}
+
+    assert covers == {"Empty": None, "Nested": "Nested/deep/b.jpg", "Trip": "Trip/z.jpg"}

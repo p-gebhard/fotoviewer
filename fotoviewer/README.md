@@ -25,7 +25,7 @@ cp .env.example .env   # set FOTOVIEWER_IMAGES_PATH to your photo folder
    uv run fotoviewer-create-index
    ```
 
-   Optionally also build the face index used by `/people` (see [People](#people-people)) and the object index used by `/filter` (see [Library filter](#library-filter-filter)):
+   Optionally also build the face index used by `/people` (see [People](#people-people)) and the object index used to find individuals on `/search` (see [Search](#search-search)):
 
    ```
    uv run fotoviewer-index-faces
@@ -48,18 +48,20 @@ By default the app only binds to `127.0.0.1` and has **no authentication** — a
 
 ## Pages
 
+The navigation has four sections — Photos (timeline), Search, People & animals and Folders — plus a menu for managing the library (duplicates, import, indices). On phones the sections move into a tab bar at the bottom. The interface follows the system's light or dark mode; the photo viewer is always dark.
+
 | Route | Content |
 |---|---|
 | `/` | Start page: redirects to the timeline |
 | `/timeline` | Photos by year, month and day of capture, and photos taken on this day in earlier years (see below) |
-| `/search` | Semantic text/image search |
-| `/image?path=...` | Detail page: metadata, object detection, tagging individuals, photo editing; step to the previous/next photo of the list it was opened from (or of its folder) with buttons, arrow keys or swipes |
-| `/folders` | File browser for the configured photo library |
-| `/people` | Recognized people and suggestions for unnamed faces; `/person?name=...` shows all photos of a person (see below) |
+| `/search` | Search: a text query, filters (person, individual, tag, folder, years, age) and search by an example photo (see below) |
+| `/image?path=...` | Photo viewer: the photo on a dark background with a toolbar for faces, object detection (tagging individuals), editing and the original; an info panel (key `i`) with date, people, tags, camera and path. Step to the previous/next photo of the list it was opened from (or of its folder) with the arrows, arrow keys or swipes |
+| `/folders` | File browser for the configured photo library, with a cover photo per folder |
+| `/people` | People & animals: named people; `?tab=suggestions` the face groups still to be named; `/person?name=...` shows all photos of a person (see below) |
 | `/sources` | Overview of indices, models and thresholds; manual reindexing of the library |
-| `/individuals` | Manage the gallery of individuals (rename, delete) |
+| `/individuals` | Tab "Animals & things" of People & animals: manage the gallery of individuals (rename, delete) |
 | `/duplicates` | Review possible duplicate groups and delete selected files (see below) |
-| `/filter` | Combined search: filter the library by folder, person, tag, individual and date range, optionally ranked by a search term (see below) |
+| `/filter` | Old address of the search with filters; redirects to `/search` with the same parameters |
 | `/import` | Copy photos from any source folder into the library and reindex automatically |
 
 ## Models
@@ -146,7 +148,7 @@ It runs on the CPU (about 15 minutes per 10,000 photos, faster if the GPU is bus
 - **Recognition:** Every unnamed face is compared with all named faces; if the most similar one reaches `FOTOVIEWER_FACE_MATCH_THRESHOLD`, the face is recognized as that person. Naming a single face is often enough to find the person on many other photos.
 - **Corrections:** On a person's page, automatically recognized faces have a dashed border; × marks a face as "not this person" so it is never recognized as them again. People can be renamed, or their name removed from all faces.
 - **Detail page:** "Show people" draws the faces of a photo (also of photos not indexed yet); clicking a face names it.
-- **Filter:** `/filter` can filter by person.
+- **Search:** `/search` can filter by person.
 - **Ages:** A person's page has an optional birth date (year, month or day). It shows the person's age on the detail page (e.g. "1 y 4 mo", "approx." if a date is imprecise), groups their photos by age ("under 1 year", "2 years", …, "before birth") and enables the age range on `/filter` (e.g. person Lea, age 0–1 for her baby photos). Birth dates are stored only in `people.json` ([fotoviewer/services/ages.py](fotoviewer/services/ages.py)).
 
 Names and corrections are stored in `people.json` in the index directory, keyed by photo and face position — they survive reindexing as long as the photo is unchanged ([fotoviewer/services/people.py](fotoviewer/services/people.py)).
@@ -157,17 +159,19 @@ When a photo was taken is determined from, in this order: the EXIF capture date,
 
 ## Timeline (`/timeline`)
 
-Shows the library grouped by year and month of the capture date (from the date cache, see below), with a cover photo per month; a month shows its photos by day, with links to the previous and next month. At the top, "On this day" shows the photos taken on today's day and month in earlier years. The capture date on a photo's detail page links to its day in the timeline. Photos without a capture date are listed separately ([fotoviewer/services/timeline.py](fotoviewer/services/timeline.py)).
+Shows the library grouped by year and month of the capture date (from the date cache, see below), with a cover photo per month; a month shows its photos by day, with links to the previous and next month. At the top, "On this day" shows the photos taken on today's day and month in earlier years, one scrolling strip per year. A bar of years (on phones a row under the header) jumps to a year; in a month, the day headings stay at the top while scrolling. The capture date on a photo's detail page links to its day in the timeline. Photos without a capture date are listed separately ([fotoviewer/services/timeline.py](fotoviewer/services/timeline.py)).
 
-The capture date of a photo is read once and cached. Reading it the first time is limited by the disk (roughly 20 ms per photo, i.e. several minutes for 10,000 photos), so if many dates are still missing, the timeline — and `/filter` with a year range — reads them in the background and shows a progress bar until done. To fill the cache ahead of time (every reindex does this as well):
+The capture date of a photo is read once and cached. Reading it the first time is limited by the disk (roughly 20 ms per photo, i.e. several minutes for 10,000 photos), so if many dates are still missing, the timeline — and `/search` with a year range — reads them in the background and shows a progress bar until done. To fill the cache ahead of time (every reindex does this as well):
 
 ```
 uv run fotoviewer-index-dates
 ```
 
-## Library filter (`/filter`)
+## Search (`/search`)
 
-`/filter` combines all ways of finding photos: a **search term** (same text search as on the search page), **person**, **tag**, folder, individual and year range. The filters narrow the photos down; with a search term, the remaining photos are ranked by how well they match it (the best 100 are shown) — e.g. "dog in the snow" with person "Anna" and years 2020–2023. The search page links to it ("Refine with filters") with the current search term.
+`/search` combines all ways of finding photos: a **search term**, **person**, **individual**, **tag**, folder, year range and age. The filters narrow the photos down; with a search term, the remaining photos are ranked by how well they match it (the best 100 are shown) — e.g. "dog in the snow" with person "Anna" and years 2020–2023. Filters apply as soon as they are chosen and appear as chips that remove them again. Without a search term or filter the page lists no photos (it would be the whole library). Every page has a search field in the header; the old address `/filter` redirects here.
+
+**Search by an example photo:** the page can also find photos similar to an uploaded one. The photo is only analysed by the app on this computer.
 
 **Automatic tags** such as beach, snow, dog, wedding or concert (39 in total, [fotoviewer/services/tags.py](fotoviewer/services/tags.py)) are derived from the search index: each photo's SigLIP2 embedding is compared with a short description per tag ("a photo of a beach"), giving the probability SigLIP2 was trained to predict. A photo gets every tag whose probability reaches `FOTOVIEWER_TAG_THRESHOLD`. This needs no extra model or indexing run — tags for 10,000 photos take well under a second and are recomputed when the index changes. The detail page shows a photo's tags as links to `/filter`. The probabilities are low in absolute terms (a clear beach photo may score 0.05), which is why the default threshold is 0.01; raise it for fewer but more certain tags.
 
@@ -183,7 +187,7 @@ The date range filter reads the capture date (EXIF `DateTimeOriginal`, falling b
 
 ## Thumbnails
 
-The grid views (search, folders, filter, duplicates) load downscaled thumbnails via `/thumbnails?path=...` instead of the originals. They are generated on first access (JPEG, max. 400 px, EXIF orientation applied) and cached under `thumbnails/` in the index directory ([fotoviewer/services/thumbnails.py](fotoviewer/services/thumbnails.py)). When a photo changes, a new thumbnail is created automatically; old thumbnails are left behind, and the folder can be safely deleted at any time. The detail page still shows the original.
+The grid views (search, timeline, folders, duplicates) load downscaled thumbnails via `/thumbnails?path=...` instead of the originals. They are generated on first access (JPEG, max. 400 px, EXIF orientation applied) and cached under `thumbnails/` in the index directory ([fotoviewer/services/thumbnails.py](fotoviewer/services/thumbnails.py)). When a photo changes, a new thumbnail is created automatically; old thumbnails are left behind, and the folder can be safely deleted at any time. The detail page still shows the original.
 
 ## Editing photos
 

@@ -166,6 +166,11 @@ def get_library_filter_dependency(
 ) -> dict:
     parsed_year_from = int(year_from) if year_from.strip().isdigit() else None
     parsed_year_to = int(year_to) if year_to.strip().isdigit() else None
+    # Without a query or a filter the search page shows nothing yet, instead of listing
+    # the whole library (thousands of thumbnails).
+    has_criteria = any(
+        value.strip() for value in (folder, individual, person, tag, q, year_from, year_to, age_from, age_to)
+    )
 
     # A year range needs the capture date of every indexed photo; read them in the
     # background first if many are missing, instead of blocking the request for minutes.
@@ -178,7 +183,7 @@ def get_library_filter_dependency(
 
     files = (
         []
-        if dates_progress
+        if dates_progress or not has_criteria
         else filter_library(
             image_index,
             individuals_index,
@@ -211,6 +216,7 @@ def get_library_filter_dependency(
 
     return {
         "files": files,
+        "has_criteria": has_criteria,
         "dates_progress": dates_progress,
         "folder_options": list_folder_options(image_index),
         "individual_options": [group["name"] for group in list_individuals(settings.index_dir, individuals_index)],

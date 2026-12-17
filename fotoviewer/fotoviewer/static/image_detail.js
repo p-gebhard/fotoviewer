@@ -10,11 +10,28 @@ function to_percent(element, x, y, w, h) {
   element.style.height = (h / DETAIL_PAGE.uprightHeight * 100) + "%";
 }
 
-function detect_objects() {
+// The toolbar buttons switch their boxes on and off; refresh redraws them (after tagging).
+function boxes_shown(btn, refresh) {
+  if (!refresh && btn.getAttribute("aria-pressed") === "true") {
+    btn.setAttribute("aria-pressed", "false");
+    return true;
+  }
+  return false;
+}
+
+function set_busy(btn, busy) {
+  btn.disabled = busy;
+  btn.setAttribute("aria-busy", busy ? "true" : "false");
+}
+
+function detect_objects(refresh = false) {
   const path = DETAIL_PAGE.path;
   const btn = document.getElementById("detect_btn");
-  btn.disabled = true;
-  btn.textContent = t("js.detail.detecting");
+  if (boxes_shown(btn, refresh)) {
+    document.querySelectorAll("#detection_overlay .bbox:not(.face-box)").forEach(el => el.remove());
+    return;
+  }
+  set_busy(btn, true);
   fetch("/api/images/detections?path=" + encodeURIComponent(path))
     .then(response => {
       if (!response.ok) {
@@ -25,7 +42,8 @@ function detect_objects() {
     .then(data => {
       const img = document.getElementById("detail_image");
       const overlay = document.getElementById("detection_overlay");
-      overlay.querySelectorAll(".bbox").forEach(el => el.remove());
+      overlay.querySelectorAll(".bbox:not(.face-box)").forEach(el => el.remove());
+      btn.setAttribute("aria-pressed", "true");
       data.detections.forEach(detection => {
         const [x1, y1, x2, y2] = detection.bbox;
         const box = document.createElement("div");
@@ -50,10 +68,7 @@ function detect_objects() {
       });
     })
     .catch(() => alert(t("js.detail.detect_failed")))
-    .finally(() => {
-      btn.disabled = false;
-      btn.textContent = t("js.detail.detect_button");
-    });
+    .finally(() => set_busy(btn, false));
 }
 
 async function tag_individual(bbox, objectClass) {
@@ -71,7 +86,7 @@ async function tag_individual(bbox, objectClass) {
       if (!response.ok) {
         throw new Error(response.status);
       }
-      detect_objects();
+      detect_objects(true);
     })
     .catch(() => alert(t("js.detail.tag_failed")));
 }
@@ -84,9 +99,13 @@ function place_box(element, box, img) {
   to_percent(element, x, y, w, h);
 }
 
-async function show_faces() {
+async function show_faces(refresh = false) {
   const btn = document.getElementById("faces_btn");
-  btn.disabled = true;
+  if (boxes_shown(btn, refresh)) {
+    document.querySelectorAll("#detection_overlay .face-box").forEach(el => el.remove());
+    return;
+  }
+  set_busy(btn, true);
   try {
     const response = await fetch("/api/images/faces?path=" + encodeURIComponent(DETAIL_PAGE.path));
     if (!response.ok) {
@@ -96,6 +115,7 @@ async function show_faces() {
     const img = document.getElementById("detail_image");
     const overlay = document.getElementById("detection_overlay");
     overlay.querySelectorAll(".face-box").forEach(el => el.remove());
+    btn.setAttribute("aria-pressed", "true");
     if (!data.faces.length) {
       alert(t("js.faces.none"));
     }
@@ -119,7 +139,7 @@ async function show_faces() {
   } catch (e) {
     alert(t("js.faces.failed"));
   } finally {
-    btn.disabled = false;
+    set_busy(btn, false);
   }
 }
 
@@ -154,7 +174,7 @@ async function name_face(face) {
     alert(t("js.faces.failed"));
     return;
   }
-  show_faces();
+  show_faces(true);
 }
 
 // --- Path in the file system ---
@@ -173,3 +193,45 @@ async function copy_full_path() {
     window.getSelection().addRange(range);
   }
 }
+
+// --- Info panel: beside the photo on wide screens (open unless closed there before),
+// a sheet over the photo on narrow ones (always starts closed). Key "i" toggles it. ---
+
+const INFO_PANEL_KEY = "fotoviewer.infoPanel";
+const WIDE_VIEWER = window.matchMedia("(min-width: 1100px)");
+
+function toggle_info(open) {
+  const viewer = document.getElementById("viewer");
+  const show = open ?? !viewer.classList.contains("panel-open");
+  viewer.classList.toggle("panel-open", show);
+  document.getElementById("info_btn").setAttribute("aria-pressed", show ? "true" : "false");
+  if (WIDE_VIEWER.matches) {
+    try {
+      localStorage.setItem(INFO_PANEL_KEY, show ? "open" : "closed");
+    } catch (e) {
+      // Storage disabled: the panel just starts open next time.
+    }
+  }
+}
+
+(function setup_info_panel() {
+  let stored = null;
+  try {
+    stored = localStorage.getItem(INFO_PANEL_KEY);
+  } catch (e) {
+    // Storage disabled.
+  }
+  if (WIDE_VIEWER.matches && stored !== "closed") {
+    document.getElementById("viewer").classList.add("panel-open");
+    document.getElementById("info_btn").setAttribute("aria-pressed", "true");
+  }
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "i" || event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
+    if (event.target.closest?.("input, textarea, select, [contenteditable], dialog")) {
+      return;
+    }
+    toggle_info();
+  });
+})();

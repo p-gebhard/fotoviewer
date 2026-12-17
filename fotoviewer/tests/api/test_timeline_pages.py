@@ -89,7 +89,7 @@ def test_overview_shows_photos_of_this_day_in_earlier_years(client, tmp_path):
 
     html = client.get("/timeline").text
 
-    section = html.split('class="card on-this-day"')[1].split("</section>")[0]
+    section = html.split('class="on-this-day"')[1].split("</section>")[0]
     assert "memory.jpg" in section and "recent.jpg" not in section
     assert f"day-{today.year - 2}-{today.month:02}-{today.day:02}" in section
 

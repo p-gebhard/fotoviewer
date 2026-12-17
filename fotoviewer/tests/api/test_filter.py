@@ -9,14 +9,35 @@ def unit(vec):
     return vec / np.linalg.norm(vec)
 
 
-def test_filter_page_renders_all_photos_without_filters(client, fake_services, tmp_path):
+def test_search_page_without_criteria_lists_no_photos(client, fake_services, tmp_path):
+    # Not the whole library (thousands of thumbnails) before anything was asked for.
     Image.new("RGB", (5, 5)).save(tmp_path / "a.jpg")
     fake_services["image_index"].add("image", "a.jpg", np.array([[1.0, 0.0]]))
 
-    response = client.get("/filter")
+    response = client.get("/search")
 
     assert response.status_code == 200
-    assert "a.jpg" in response.text
+    assert "a.jpg" not in response.text
+    assert 'class="active-filters"' not in response.text
+
+
+def test_filter_links_redirect_to_the_search_page(client):
+    response = client.get("/filter", params={"tag": "dog", "q": "a b"}, follow_redirects=False)
+    assert response.status_code in (302, 307)
+    assert response.headers["location"] == "/search?tag=dog&q=a+b"
+    assert client.get("/filter", follow_redirects=False).headers["location"] == "/search"
+
+
+def test_active_filters_can_be_removed_one_by_one(client, fake_services, tmp_path):
+    (tmp_path / "Urlaub").mkdir()
+    Image.new("RGB", (5, 5)).save(tmp_path / "Urlaub" / "a.jpg")
+    fake_services["image_index"].add("image", "Urlaub/a.jpg", np.array([[1.0, 0.0]]))
+
+    html = client.get("/search", params={"folder": "Urlaub", "year_from": "", "age_to": "3"}).text
+
+    assert 'href="/search?age_to=3"' in html  # removes the folder
+    assert 'href="/search?folder=Urlaub"' in html  # removes the age
+    assert 'href="/search" class="chip"' in html  # clears all
 
 
 def test_filter_page_filters_by_folder_query_param(client, fake_services, tmp_path):
@@ -57,7 +78,7 @@ def test_filter_page_ignores_blank_year_query_params(client, fake_services, tmp_
     Image.new("RGB", (5, 5)).save(tmp_path / "a.jpg")
     fake_services["image_index"].add("image", "a.jpg", np.array([[1.0, 0.0]]))
 
-    response = client.get("/filter", params={"year_from": "", "year_to": ""})
+    response = client.get("/search", params={"year_from": "", "year_to": "", "folder": ""})
 
     assert response.status_code == 200
-    assert "a.jpg" in response.text
+    assert "a.jpg" not in response.text  # blank parameters are no criteria

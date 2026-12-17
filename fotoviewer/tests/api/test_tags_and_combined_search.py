@@ -18,7 +18,7 @@ def library(tmp_path, fake_services):
 @pytest.mark.parametrize(("language", "label"), [("en", "Beach"), ("de", "Strand")])
 def test_detail_page_shows_tags_as_links(client, library, language, label):
     html = client.get("/image", params={"path": "beach.jpg"}).text
-    assert f'<a class="tag-chip" href="/filter?tag=beach">{label}</a>' in html
+    assert f'<a class="tag-chip" href="/search?tag=beach">{label}</a>' in html
     assert "tag-chip" not in client.get("/image", params={"path": "plain.jpg"}).text
 
 
@@ -42,6 +42,8 @@ def test_combined_search_filters_then_ranks(client, library, fake_services):
     assert "beach.jpg" in html and "dog.jpg" not in html
 
 
-def test_search_page_has_refine_link(client):
+def test_search_page_has_filters_and_the_example_photo_search(client, library):
     html = client.get("/search").text
-    assert 'id="refine_link"' in html
+    assert '<select name="tag"' in html
+    assert 'id="upload_btn"' in html
+    assert 'class="search-hints"' not in html  # no lists of people or tags before searching
